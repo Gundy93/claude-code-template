@@ -10,6 +10,7 @@
 #   - profiles/*/CLAUDE.md  — lite와 standard가 의도된 차이를 가짐
 #   - profiles/*/.claude/skills/sub-agent-routing/SKILL.md — 에이전트 매핑 표가 다름
 #   - shared/claude-md-common.md — 사람 참조용 문서
+#   - user-global/CLAUDE.md — 사용자 전역(~/.claude/CLAUDE.md) 원본. 프로필에 들어가면 --check가 실패한다
 #
 # 사용 사용법:
 #   ./scripts/sync.sh           # dry-run 미지원, 즉시 복사
@@ -43,6 +44,16 @@ declare -a SYNC_PAIRS=(
 
 drift_count=0
 sync_count=0
+
+# user-global/CLAUDE.md(사용자 전역 원칙)는 프로젝트로 복사되면 안 된다 — 프로필에 섞여 들어갔는지 본다.
+if [[ -f "${ROOT}/user-global/CLAUDE.md" ]]; then
+  for prof in "${LITE}" "${STANDARD}"; do
+    if [[ -e "${prof}/user-global" ]] || grep -rqsF "# 전역 작업 원칙" "${prof}"; then
+      echo "ERROR: user-global 내용이 ${prof#${ROOT}/}에 들어 있다 — 사용자 전역 파일은 프로필에 두지 않는다" >&2
+      exit 1
+    fi
+  done
+fi
 
 for pair in "${SYNC_PAIRS[@]}"; do
   src="${pair%%|*}"
