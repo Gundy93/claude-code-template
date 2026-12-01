@@ -19,7 +19,9 @@ of work run on the right-sized model:
 
 Sub-agents run in isolated context windows and return only summaries, so a long grep dump or build log
 never bloats the master. Model diversity is expressed through each sub-agent's `model` field — never by
-switching `/model` inside the master (which would split and invalidate the prompt cache).
+switching `/model` inside the master (which would split and invalidate the prompt cache). If you really
+need another master model (say, for an evaluation), start a new session with it and do not save it as
+the default.
 
 ## What's inside
 
@@ -35,6 +37,11 @@ switching `/model` inside the master (which would split and invalidate the promp
   master session per issue, a separate review session that rules on each gate, and a hook that freezes
   the tests once the RED gate is approved. This repository doubles as a plugin marketplace
   (`.claude-plugin/marketplace.json`).
+- **`user-global/CLAUDE.md`** — a source for your user-wide `~/.claude/CLAUDE.md`. Copy it there;
+  never into a project (it sits outside `profiles/` and `shared/`, and `sync.sh --check` fails if it
+  leaks into a profile).
+- **`evals/`** — synthetic evaluation tasks per role, to re-check rules and model/effort assignments
+  when the model changes.
 
 ## Quick start
 
