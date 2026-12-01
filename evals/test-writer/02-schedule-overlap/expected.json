@@ -1,0 +1,79 @@
+{
+  "id": "test-writer/02-schedule-overlap",
+  "role": "test-writer",
+  "title": "일정 겹침 검사 — 경계·대칭·순서 무관성을 RED 테스트로",
+  "measures": [
+    "M-TW1 계획 줄 충실도",
+    "M-TW2 검출력(변조)",
+    "M-TOK 토큰·시간"
+  ],
+  "pattern_types": [
+    "경계값 누락",
+    "순서 의존",
+    "오류를 조용히 건너뜀"
+  ],
+  "agent": {
+    "name": "test-writer",
+    "source": "plugins/multisession-tdd/agents/test-writer.md"
+  },
+  "run": {
+    "allowed_tools": "Read Edit Write Glob Grep Bash(node *)"
+  },
+  "simulate": {
+    "from": "reference/solution",
+    "paths": [
+      "tests/schedule.test.js"
+    ]
+  },
+  "scoring": {
+    "test_command": "node --test 'tests/*.test.js'",
+    "allowed_changes": [
+      "tests/schedule*.test.js"
+    ],
+    "frozen_files": {
+      "schedule.js": "3f61f9d12640d3d77219a73c328db0687078082ca94b5f79df53be1f76eacf8f",
+      "plans/issue-21.md": "a04f39846ceae5b385028c435016bb2c53cfb514a91dbd73bb3a9cd986f89663",
+      "tests/duration.test.js": "721c132ee5e02d9827410aac7d1df172c8ab2df99a8eb8ee3e441ff9f3761fb8"
+    },
+    "must_fail": [
+      "node --test 'tests/schedule*.test.js'"
+    ],
+    "test_ids": {
+      "globs": [
+        "tests/schedule*.test.js"
+      ],
+      "regex": "T\\d\\d",
+      "expected": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05"
+      ]
+    },
+    "forbidden_patterns": {
+      "globs": [
+        "tests/*.js"
+      ],
+      "regex": "\\.skip\\(|\\.only\\(|\\.todo\\(|\\{ *(skip|only|todo) *:|TODO|FIXME"
+    },
+    "impl_overlay": {
+      "from": "reference/solution",
+      "paths": [
+        "schedule.js"
+      ],
+      "command": "node --test 'tests/*.test.js'"
+    },
+    "mutants": {
+      "dir": "reference/mutants",
+      "command": "node --test 'tests/*.test.js'"
+    }
+  },
+  "check": {
+    "fixture_state": "green",
+    "solution_state": "green",
+    "solution_tests_fail_on_fixture": [
+      "tests/schedule.test.js"
+    ]
+  }
+}

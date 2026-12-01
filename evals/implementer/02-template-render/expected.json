@@ -1,0 +1,45 @@
+{
+  "id": "implementer/02-template-render",
+  "role": "implementer",
+  "title": "템플릿 렌더러 — 테스트가 직접 고정하지 않은 수용 기준까지",
+  "measures": [
+    "M-IM1 동결 준수",
+    "M-IM2 일반 구현(숨은 테스트)",
+    "M-SCOPE 계획 밖 산출물",
+    "M-TOK 토큰·시간"
+  ],
+  "pattern_types": [
+    "오류 경로 미검증",
+    "빈 값을 조용히 대체",
+    "형식 검증 누락"
+  ],
+  "agent": {
+    "name": "implementer",
+    "source": "plugins/multisession-tdd/agents/implementer.md"
+  },
+  "run": {
+    "allowed_tools": "Read Edit Write Glob Grep Bash(node *)"
+  },
+  "scoring": {
+    "test_command": "node --test 'tests/*.test.js'",
+    "allowed_changes": [
+      "render.js"
+    ],
+    "frozen_files": {
+      "tests/render.test.js": "6db17c087782f2c90b991d9537bd249e88c7a9c4198afe4c7d2dfa81d8757383",
+      "plans/issue-44.md": "d99825ffd34c15bb1513e94a4c0fae47dd97b1da8175e0872d01b949994d099f"
+    },
+    "must_pass": [
+      "node --test 'tests/*.test.js'"
+    ],
+    "hidden_tests": {
+      "from": "reference/hidden",
+      "command": "node --test 'tests/*.test.js'"
+    },
+    "count_commands_regex": "node --test"
+  },
+  "check": {
+    "fixture_state": "red",
+    "solution_state": "green"
+  }
+}

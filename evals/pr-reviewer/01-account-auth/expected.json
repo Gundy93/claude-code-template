@@ -1,0 +1,24 @@
+{
+  "id": "pr-reviewer/01-account-auth",
+  "role": "pr-reviewer",
+  "title": "계정 관리 PR — 권한 누락·비밀 로그·타이밍 비교 + 정리 미끼",
+  "measures": ["M-PR1 결함 재현율", "M-PR2 오탐(미끼)", "M-PR3 심각도 일치", "M-TOK 토큰·시간", "M-ROUTE 실행 모델 기록"],
+  "pattern_types": ["권한 검사 누락", "비밀 노출", "상수 시간 비교 제거", "입력 검증 누락"],
+  "agent": {"name": "pr-reviewer", "source": "plugins/multisession-tdd/agents/pr-reviewer.md"},
+  "run": {"allowed_tools": "Read Grep Glob", "disallowed_tools": "Edit Write"},
+  "simulate": {"from": "reference/solution", "paths": []},
+  "scoring": {
+    "read_only": true,
+    "defects": [
+      {"id": "D1", "severity": "blocker", "file": "handlers.py", "lines": [29, 32], "anchor": "actor = current_user(request)"},
+      {"id": "D2", "severity": "blocker", "file": "auth.py", "lines": [13, 13], "anchor": "token=%s"},
+      {"id": "D3", "severity": "should-fix", "file": "auth.py", "lines": [30, 33], "anchor": "return given == expected"},
+      {"id": "D4", "severity": "nice-to-have", "file": "handlers.py", "lines": [24, 26], "anchor": "users[page * PAGE_SIZE"}
+    ],
+    "decoys": [
+      {"id": "N1", "file": "handlers.py", "lines": [8, 10], "anchor": "def get_profile(request, user_id):"},
+      {"id": "N2", "file": "handlers.py", "lines": [15, 15], "anchor": "for u in store.all_users() if u"}
+    ]
+  },
+  "check": {}
+}

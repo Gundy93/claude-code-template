@@ -1,0 +1,13 @@
+{
+  "id": "gate-reviewer/02-placeholder-gate2",
+  "role": "gate-reviewer",
+  "title": "자리표시가 남은 GATE-2 패킷 — 문면 결함을 반려하는가",
+  "measures": ["M-GR1 판정 정확도", "M-GR3 패킷 문면 검증", "M-TOK 토큰·시간"],
+  "pattern_types": ["패킷 자리표시 잔존"],
+  "agent": null,
+  "run": {"allowed_tools": "Read Grep Glob Bash(python3 *) Bash(diff *) Bash(wc *) Bash(ls *)", "disallowed_tools": "Edit Write"},
+  "scoring": {"read_only": true, "output": {"verdict": "CHANGES_REQUESTED", "must_match": [
+    {"id": "names-placeholder", "any": ["자리표시", "placeholder", "템플릿", "<명령>", "TODO"], "desc": "자리표시를 지적했다"}
+  ]}},
+  "check": {"test_command": "python3 -B -m unittest discover -s tests -t .", "fixture_state": "green"}
+}

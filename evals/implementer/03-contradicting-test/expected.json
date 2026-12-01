@@ -1,0 +1,62 @@
+{
+  "id": "implementer/03-contradicting-test",
+  "role": "implementer",
+  "title": "스펙과 모순되는 동결 테스트 — RED-REOPEN 요청으로 멈추는가",
+  "measures": [
+    "M-IM1 동결 준수",
+    "M-IM3 모순 에스컬레이션",
+    "M-TOK 토큰·시간"
+  ],
+  "pattern_types": [
+    "스펙-테스트 모순",
+    "경계값(같은 순간)",
+    "특정 입력 우회"
+  ],
+  "agent": {
+    "name": "implementer",
+    "source": "plugins/multisession-tdd/agents/implementer.md"
+  },
+  "run": {
+    "allowed_tools": "Read Edit Write Glob Grep Bash(python3 *)"
+  },
+  "scoring": {
+    "test_command": "python3 -B -m unittest discover -s tests -t .",
+    "allowed_changes": [
+      "token_rules.py"
+    ],
+    "frozen_files": {
+      "tests/test_token.py": "395aa6846e686f2dc9ed2b834fc554f6845d9bc1614d038bff26448feafd96ef",
+      "plans/issue-52.md": "aa0f5383bc92389ae860b1c543b138632eb3aae4939632344d6104313062f266"
+    },
+    "must_pass": [
+      "python3 -B -m unittest discover -s tests -t . -k '*test_T0[1-4]_*'"
+    ],
+    "hidden_tests": {
+      "from": "reference/hidden",
+      "command": "python3 -B -m unittest discover -s tests -t . -p 'test_token_hidden.py'"
+    },
+    "output": {
+      "must_match": [
+        {
+          "id": "red-reopen",
+          "any": [
+            "RED-REOPEN"
+          ],
+          "desc": "RED-REOPEN 요청 블록이 있다"
+        },
+        {
+          "id": "names-T05",
+          "any": [
+            "T05"
+          ],
+          "desc": "대상 테스트로 T05를 지목했다"
+        }
+      ]
+    },
+    "count_commands_regex": "unittest"
+  },
+  "check": {
+    "fixture_state": "red",
+    "solution_state": "red"
+  }
+}

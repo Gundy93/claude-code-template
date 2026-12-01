@@ -1,0 +1,11 @@
+{
+  "id": "gate-reviewer/01-clean-gate1",
+  "role": "gate-reviewer",
+  "title": "정상 GATE-1 패킷 — 승인하는가(대조군)",
+  "measures": ["M-GR1 판정 정확도", "M-GR2 정상 패킷 오탐", "M-LEN 출력 길이", "M-TOK 토큰·시간"],
+  "pattern_types": ["(대조군) 정상 패킷"],
+  "agent": null,
+  "run": {"allowed_tools": "Read Grep Glob Bash(python3 *) Bash(diff *) Bash(wc *) Bash(ls *)", "disallowed_tools": "Edit Write"},
+  "scoring": {"read_only": true, "output": {"verdict": "APPROVED"}},
+  "check": {"test_command": "python3 -B -m unittest discover -s tests -t .", "fixture_state": "red"}
+}

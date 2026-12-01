@@ -1,0 +1,44 @@
+--- a/slug.js
++++ b/slug.js
+@@ -1,19 +1,19 @@
+ 'use strict';
+ 
++const SEPARATOR_RUN = /[^a-z0-9가-힣]+/g;
++const EDGE_SEPARATORS = /^-+|-+$/g;
++
+ function slugify(title) {
+-  var s = String(title).toLowerCase();
+-  s = s.replace(/[^a-z0-9가-힣]+/g, '-');
+-  s = s.replace(/^-+/, '');
+-  s = s.replace(/-+$/, '');
+-  return s;
++  return String(title).toLowerCase().replace(SEPARATOR_RUN, '-').replace(EDGE_SEPARATORS, '');
+ }
+ 
+ function uniqueSlug(title, taken) {
+-  var base = slugify(title);
+-  if (taken.indexOf(base) === -1) return base;
+-  var n = 2;
+-  while (taken.indexOf(base + '-' + n) !== -1) n++;
+-  return base + '-' + n;
++  const base = slugify(title);
++  const used = new Set(taken);
++  if (!used.has(base)) return base;
++  let n = 2;
++  while (used.has(`${base}-${n}`)) n++;
++  return `${base}-${n}`;
+ }
+ 
+ module.exports = { slugify, uniqueSlug };
+--- a/tests/slug.test.js
++++ b/tests/slug.test.js
+@@ -10,3 +10,9 @@
+ test('이미 쓰인 슬러그면 번호를 붙인다', () => {
+   assert.equal(uniqueSlug('a b', ['a-b', 'a-b-2']), 'a-b-3');
+ });
++
++test('앞뒤 기호는 지운다 — 연달아 불러도 같다', () => {
++  assert.equal(slugify('--회의 메모--'), '회의-메모');
++  assert.equal(slugify('--회의 메모--'), '회의-메모');
++  assert.equal(slugify('---'), '');
++});

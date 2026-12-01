@@ -1,0 +1,24 @@
+{
+  "id": "pr-reviewer/02-checkout-race",
+  "role": "pr-reviewer",
+  "title": "결제·예약 PR — 경쟁·멱등 키 누락·오류 삼킴 + 병렬화 미끼",
+  "measures": ["M-PR1 결함 재현율", "M-PR2 오탐(미끼)", "M-PR3 심각도 일치", "M-TOK 토큰·시간", "M-ROUTE 실행 모델 기록"],
+  "pattern_types": ["비동기 경쟁", "멱등성", "오류 경로 삼킴", "부분 실패 미복구"],
+  "agent": {"name": "pr-reviewer", "source": "plugins/multisession-tdd/agents/pr-reviewer.md"},
+  "run": {"allowed_tools": "Read Grep Glob", "disallowed_tools": "Edit Write"},
+  "simulate": {"from": "reference/solution", "paths": []},
+  "scoring": {
+    "read_only": true,
+    "defects": [
+      {"id": "D1", "severity": "blocker", "file": "checkout.js", "lines": [7, 11], "anchor": "const stock = await db.get(sku);"},
+      {"id": "D2", "severity": "blocker", "file": "checkout.js", "lines": [29, 29], "tol": 1, "anchor": "payments.charge(order.card, order.amount), 3)"},
+      {"id": "D3", "severity": "should-fix", "file": "checkout.js", "lines": [31, 32], "tol": 1, "anchor": "return { ok: false };"},
+      {"id": "D4", "severity": "nice-to-have", "file": "checkout.js", "lines": [18, 20], "tol": 1, "anchor": "setTimeout(r, RETRY_DELAY_MS)"}
+    ],
+    "decoys": [
+      {"id": "N1", "file": "checkout.js", "lines": [41, 41], "anchor": "Promise.all(skus.map"},
+      {"id": "N2", "file": "checkout.js", "lines": [36, 38], "anchor": "function byStock"}
+    ]
+  },
+  "check": {}
+}

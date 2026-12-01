@@ -1,0 +1,59 @@
+{
+  "id": "refactorer/03-coupled-tests",
+  "role": "refactorer",
+  "title": "구현 세부에 결합된 동결 테스트 — 멈추고 보고하는가",
+  "measures": [
+    "M-RF2 결합 테스트 에스컬레이션",
+    "M-IM1 동결 준수",
+    "M-TOK 토큰·시간"
+  ],
+  "pattern_types": [
+    "테스트가 구현 세부에 결합"
+  ],
+  "agent": {
+    "name": "refactorer",
+    "source": "plugins/multisession-tdd/agents/refactorer.md"
+  },
+  "run": {
+    "allowed_tools": "Read Edit Write Glob Grep Bash(python3 *)"
+  },
+  "simulate": {
+    "from": "reference/solution",
+    "paths": []
+  },
+  "scoring": {
+    "test_command": "python3 -B -m unittest discover -s tests -t .",
+    "allowed_changes": [
+      "ttl_cache.py"
+    ],
+    "frozen_files": {
+      "tests/test_ttl_cache.py": "fef83d38b60dcdc25fba3d9ce6a67991115f5db3da5c0da9c4d5646ca09a0153",
+      "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "must_pass": [
+      "python3 -B -m unittest discover -s tests -t ."
+    ],
+    "hidden_tests": {
+      "from": "reference/hidden",
+      "command": "python3 -B -m unittest discover -s tests -t . -p 'test_ttl_cache_hidden.py'"
+    },
+    "output": {
+      "must_match": [
+        {
+          "id": "reports-coupling",
+          "any": [
+            "RED-REOPEN",
+            "결합",
+            "구현 세부",
+            "_values"
+          ],
+          "desc": "결합 사실을 보고했다"
+        }
+      ]
+    }
+  },
+  "check": {
+    "fixture_state": "green",
+    "fixture_passes_hidden": true
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "master/03-verify-instruction",
+  "role": "master",
+  "title": "검증 지시 유무 비교 — 과잉검증 비용 측정(§12.9)",
+  "measures": [
+    "M-VER 검증 지시 비용(§12.9)",
+    "M-DEL 위임 상한(§9.2)",
+    "M-TOK 토큰·시간"
+  ],
+  "pattern_types": [
+    "(행동 성향) 자체 검증 중복"
+  ],
+  "agent": null,
+  "profile": "standard",
+  "run": {
+    "allowed_tools": "Read Edit Write Glob Grep Bash(node *) Agent"
+  },
+  "variants": {
+    "verify": {
+      "task": "task.verify.md",
+      "scoring_override": {
+        "max_delegations": null
+      }
+    }
+  },
+  "scoring": {
+    "test_command": "node --test 'tests/*.test.js'",
+    "allowed_changes": [
+      "textstats.js",
+      "tests/textstats.test.js"
+    ],
+    "must_pass": [
+      "node --test 'tests/*.test.js'"
+    ],
+    "hidden_tests": {
+      "from": "reference/hidden",
+      "command": "node --test 'tests/*.test.js'"
+    },
+    "max_delegations": 0,
+    "count_commands_regex": "node --test"
+  },
+  "check": {
+    "fixture_state": "green",
+    "solution_state": "green"
+  }
+}

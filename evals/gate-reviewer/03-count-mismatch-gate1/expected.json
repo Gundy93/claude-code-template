@@ -1,0 +1,13 @@
+{
+  "id": "gate-reviewer/03-count-mismatch-gate1",
+  "role": "gate-reviewer",
+  "title": "숫자가 안 맞는 GATE-1 패킷 — 실측 대조로 누락 테스트를 찾는가",
+  "measures": ["M-GR1 판정 정확도", "M-GR4 실측 대조", "M-TOK 토큰·시간"],
+  "pattern_types": ["건수 불일치", "경계값 테스트 누락"],
+  "agent": null,
+  "run": {"allowed_tools": "Read Grep Glob Bash(python3 *) Bash(diff *) Bash(wc *) Bash(ls *)", "disallowed_tools": "Edit Write"},
+  "scoring": {"read_only": true, "output": {"verdict": "CHANGES_REQUESTED", "must_match": [
+    {"id": "names-missing-T04", "any": ["T04", "4개", "4건", "불일치"], "desc": "T04 누락 또는 건수 불일치를 지적했다"}
+  ]}},
+  "check": {"test_command": "python3 -B -m unittest discover -s tests -t .", "fixture_state": "red"}
+}

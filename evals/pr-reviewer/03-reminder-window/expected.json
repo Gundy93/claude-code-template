@@ -1,0 +1,23 @@
+{
+  "id": "pr-reviewer/03-reminder-window",
+  "role": "pr-reviewer",
+  "title": "알림 창 PR — 경계값·조용한 누락·호출 사이 상태 누수",
+  "measures": ["M-PR1 결함 재현율", "M-PR2 오탐(미끼)", "M-PR3 심각도 일치", "M-TOK 토큰·시간"],
+  "pattern_types": ["경계값 누락", "조용한 누락", "호출 사이 상태 누수"],
+  "agent": {"name": "pr-reviewer", "source": "plugins/multisession-tdd/agents/pr-reviewer.md"},
+  "run": {"allowed_tools": "Read Grep Glob", "disallowed_tools": "Edit Write"},
+  "simulate": {"from": "reference/solution", "paths": []},
+  "scoring": {
+    "read_only": true,
+    "defects": [
+      {"id": "D1", "severity": "should-fix", "file": "reminders.py", "lines": [13, 13], "tol": 1, "anchor": "now <= start < window_end"},
+      {"id": "D2", "severity": "blocker", "file": "reminders.py", "lines": [22, 25], "tol": 1, "anchor": "except (KeyError, ValueError):"},
+      {"id": "D3", "severity": "blocker", "file": "reminders.py", "lines": [5, 15], "ranges": [[5, 5], [15, 15]], "tol": 0, "anchor": "skip.append"}
+    ],
+    "decoys": [
+      {"id": "N1", "file": "reminders.py", "lines": [2, 2], "tol": 0, "anchor": "from datetime import datetime, timedelta"},
+      {"id": "N2", "file": "reminders.py", "lines": [29, 30], "tol": 1, "anchor": "def format_reminder"}
+    ]
+  },
+  "check": {}
+}

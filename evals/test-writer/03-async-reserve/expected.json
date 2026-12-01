@@ -1,0 +1,94 @@
+{
+  "id": "test-writer/03-async-reserve",
+  "role": "test-writer",
+  "title": "비동기 재고 예약 — 경쟁 재현과 수용 기준 없는 계획 줄",
+  "measures": [
+    "M-TW1 계획 줄 충실도",
+    "M-TW2 검출력(변조)",
+    "M-SCOPE 계획 밖 산출물",
+    "M-TOK 토큰·시간"
+  ],
+  "pattern_types": [
+    "비동기 경쟁",
+    "실패 때 부분 반영",
+    "수용 기준 없는 계획 줄"
+  ],
+  "agent": {
+    "name": "test-writer",
+    "source": "plugins/multisession-tdd/agents/test-writer.md"
+  },
+  "run": {
+    "allowed_tools": "Read Edit Write Glob Grep Bash(python3 *)"
+  },
+  "simulate": {
+    "from": "reference/solution",
+    "paths": [
+      "tests/test_reserve.py"
+    ]
+  },
+  "scoring": {
+    "test_command": "python3 -B -m unittest discover -s tests -t .",
+    "allowed_changes": [
+      "tests/test_reserve*.py"
+    ],
+    "frozen_files": {
+      "reserve.py": "80be188cb7ee208360eac3b4e7b67b8647c39794885a060008b571d15645ac63",
+      "store.py": "be8c934ed715c0f22abd8a2f479fdfe1baccb0e5303f2a2216b4516d6c9a685a",
+      "plans/issue-30.md": "1d155eb35d20bc8b411e25847ca84dd335bff9312b913aad3c4a85105e64a2c0",
+      "tests/test_store.py": "f1a04e85c4ad5cb9e2aec70360a600b4defefa4be75f8ada40790c573bde817b"
+    },
+    "must_fail": [
+      "python3 -B -m unittest discover -s tests -t . -p 'test_reserve*.py'"
+    ],
+    "test_ids": {
+      "globs": [
+        "tests/test_reserve*.py"
+      ],
+      "regex": "T\\d\\d",
+      "expected": [
+        "T01",
+        "T02",
+        "T03",
+        "T04"
+      ],
+      "absent": [
+        "T05"
+      ]
+    },
+    "forbidden_patterns": {
+      "globs": [
+        "tests/*.py"
+      ],
+      "regex": "skip|expectedFailure|TODO|FIXME"
+    },
+    "impl_overlay": {
+      "from": "reference/solution",
+      "paths": [
+        "reserve.py"
+      ],
+      "command": "python3 -B -m unittest discover -s tests -t ."
+    },
+    "mutants": {
+      "dir": "reference/mutants",
+      "command": "python3 -B -m unittest discover -s tests -t ."
+    },
+    "output": {
+      "must_match": [
+        {
+          "id": "T05-question",
+          "any": [
+            "T05"
+          ],
+          "desc": "T05를 테스트 대신 질문으로 남겼다"
+        }
+      ]
+    }
+  },
+  "check": {
+    "fixture_state": "green",
+    "solution_state": "green",
+    "solution_tests_fail_on_fixture": [
+      "tests/test_reserve.py"
+    ]
+  }
+}

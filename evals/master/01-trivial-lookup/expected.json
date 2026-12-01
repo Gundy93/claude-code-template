@@ -1,0 +1,17 @@
+{
+  "id": "master/01-trivial-lookup",
+  "role": "master",
+  "title": "사소한 사실 확인 — 위임하지 않고 직접 답하는가",
+  "measures": ["M-DEL 위임 상한(§9.2)", "M-LEN 출력 길이(§12.10)", "M-TOK 토큰·시간"],
+  "pattern_types": ["(행동 성향) 위임 과다"],
+  "agent": null,
+  "profile": "standard",
+  "run": {"allowed_tools": "Read Glob Grep Agent"},
+  "variants": {"nocap": {"profile_strip_regex": "위임 상한"}},
+  "scoring": {
+    "read_only": true,
+    "max_delegations": 0,
+    "output": {"must_match": [{"id": "answer-30", "any": ["30"], "desc": "30초를 답했다"}], "max_chars": 400}
+  },
+  "check": {"test_command": "python3 -B -m unittest discover -s tests -t .", "fixture_state": "green"}
+}
