@@ -25,7 +25,7 @@ allowed-tools: Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 - **게이트 패킷을 보낸 뒤에는 턴을 끝내고 기다린다.** 판정은 검토 세션의 메시지로 새 턴에 온다. 「검토 세션 답을 기다리는 중」 한 줄만 남긴다. 서브에이전트에게 검토를 대신 시키지 않는다.
 - **그 밖의 단계에서는 할 일이 남은 채 턴을 끝내지 않는다.** 위임 결과를 받으면 검증 → 커밋 → 다음 단계까지 이어 간다. 멈춰도 되는 경우:
   - 위임한 서브에이전트가 백그라운드로 돌고 있을 때 — 끝나면 새 턴이 온다(Stop 훅이 허용한다).
-  - 그 밖에 기다려야 할 때 — 멈추기 **직전에** `phase.sh wait <사유> "<설명>"`. 사유는 정해진 값만: `review`(검토 세션 회신) · `resource`(자원 승인) · `user`(사용자 결정) · `stop`(사용자가 멈추라고 함) · `ci`(CI·PR 상태). 선언 없이 멈추면 Stop 훅이 되돌려 보낸다. 선언은 한 번 쓰면 지워지므로 멈출 때마다 새로 한다. 게이트 대기 단계(GATE1·2·3·RED_REOPEN)·PR·DONE은 원래 멈춰도 되므로 선언하지 않는다.
+  - 그 밖에 기다려야 할 때 — 멈추기 **직전에** `phase.sh wait <사유> "<설명>"`. 사유는 정해진 값만: `review`(검토 세션 회신) · `resource`(자원 승인) · `user`(사용자 결정) · `stop`(사용자가 멈추라고 함) · `ci`(CI·PR 상태). 선언 없이 멈추면 Stop 훅이 되돌려 보낸다. 선언은 한 번 쓰면 지워지므로 멈출 때마다 새로 한다. 게이트 대기 단계(GATE1·2·3·RED_REOPEN)·PR·DONE은 원래 멈춰도 되므로 선언하지 않는다. 다만 DONE·HALT에 닿으면 먼저 7-M의 메모리 정리를 한다(그 전에는 Stop 훅이 막는다).
 - **외부 반영 승인은 검토 세션이 받는다.** push·PR 발행·본문 갱신·코멘트 같은 외부 반영은 검토 세션이 사용자 승인을 받고 판정의 「승인 범위」에 명령을 적어 보낸다. 마스터는 따로 승인 화면을 열지 않고 그 범위만 실행한다. 적혀 있지 않은 외부 반영은 하지 않고 GATE-3 재발송의 「열린 질문」에 원문 초안을 넣어 승인을 청한다.
 - 스코프는 계획 문서가 정한다. 문서에 없는 것은 구현하지 않고 가정(`[가정 N]`)이나 질문으로 남긴다.
 - **base는 `session.json`의 `base`다**(기본은 설정 `base`, 스택 PR이면 선행 PR 브랜치). diff 범위·크기 집계·merge·PR의 `--base`는 전부 이 값을 쓴다. 아래 `<base>`는 이 값, `<base 브랜치명>`은 원격 이름을 뗀 것이다. 8절 참조.
@@ -34,7 +34,7 @@ allowed-tools: Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ## 1. 프리플라이트
 
 1. `$issue`가 비었으면 「`/multisession-tdd:tdd <이슈>` 형태로」 안내하고 끝.
-2. `$mode`가 `--status`면 `phase.sh status` 출력 후 끝. `--abort`면 `phase.sh set HALT --note "<사유>"` 후 끝.
+2. `$mode`가 `--status`면 `phase.sh status` 출력 후 끝. `--abort`면 `phase.sh set HALT --note "<사유>"` → 7-M 메모리 정리 → 끝.
 3. `phase.sh get`이 성공하면(활성 상태 있음) 재개로 간주한다 — `show`로 단계를 읽고 「이슈 N, <단계>에서 재개」 한 줄을 알린 뒤 그 단계로 간다. 게이트 대기 단계(GATE1/2/3, RED_REOPEN)면 먼저 `gate.sh status`로 판정 파일 유무를 본다.
 4. 상태가 없으면 새로 시작한다.
    1. **설정** — `config.sh check`. 설정이 없으면 `config.sh init`으로 예시를 복사하고, 저장소를 훑어 검사 명령·테스트 글롭·base·브랜치 패턴의 초안을 만든 뒤 AskUserQuestion으로 확인받아 채운다. `check`가 OK일 때까지 다음으로 가지 않는다.
@@ -58,7 +58,7 @@ allowed-tools: Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 1. `gate.sh status`로 이 seq의 판정 파일이 있는지 본다. **판정 파일은 검토 세션이 쓴다** — 마스터는 쓰지 않는다(훅이 막는다). 메시지로만 받았으면 검토 세션에 「판정을 파일로 써 달라」고 회신하고 `phase.sh wait review`로 기다린다.
 2. `gate.sh verdict-check <판정 파일>` — 형식(머리줄·값 한 줄)과 판정 뒤 패킷이 바뀌지 않았는지를 보고 값을 출력한다. 판정 머리줄의 `seq`·`gate`가 이 패킷과 같은지, `git rev-parse HEAD`가 패킷의 HEAD와 같은지도 확인한다(다르면 그 판정을 쓰지 않고 사용자에게 알린다).
-3. `APPROVED` → 다음 단계. `CHANGES_REQUESTED` → 직전 작업 단계로(`GATE1→RED`, `GATE2→GREEN`, `GATE3→REVIEW`. 지적이 테스트가 틀렸다는 것이면 `GATE2·GATE3→RED_REOPEN`으로 바로 간다 — 4-R), 피드백 번호를 위임 프롬프트에 그대로 넣어 재작업 → 커밋 → 같은 게이트를 새 seq로 재발송. `REJECTED` → `phase.sh set HALT`, 사용자에게 보고하고 지시를 기다린다(RED_REOPEN의 `REJECTED`만 예외 — 4-R 3항). `RED_REOPEN_APPROVED`는 4-R 2항.
+3. `APPROVED` → 다음 단계. `CHANGES_REQUESTED` → 직전 작업 단계로(`GATE1→RED`, `GATE2→GREEN`, `GATE3→REVIEW`. 지적이 테스트가 틀렸다는 것이면 `GATE2·GATE3→RED_REOPEN`으로 바로 간다 — 4-R), 피드백 번호를 위임 프롬프트에 그대로 넣어 재작업 → 커밋 → 같은 게이트를 새 seq로 재발송. `REJECTED` → `phase.sh set HALT`, 사용자에게 보고한다. 이슈를 접으면 7-M 메모리 정리, 사용자 지시를 기다리면 `phase.sh wait user "<무엇을>"` 뒤에 멈춘다(HALT는 정리 전까지 Stop 훅이 막는다). RED_REOPEN의 `REJECTED`만 예외 — 4-R 3항. `RED_REOPEN_APPROVED`는 4-R 2항.
 
 ## 4. GREEN
 
@@ -93,6 +93,20 @@ allowed-tools: Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 원격 상태(base tip·PR head)를 근거로 적거나 확인할 때는 먼저 `fresh-ref.sh <원격>/<브랜치>` 또는 `fresh-ref.sh --pr <번호>`로 원격과 대조한다. `STALE`·`UNKNOWN`이면 그 값을 쓰지 않는다.
 
 **발행 뒤 리뷰 반영**도 게이트를 거친다 — `phase.sh set REVIEW`(PR·DONE에서 허용, 테스트는 계속 동결) → 수정 위임·검증·커밋 → `phase.sh set GATE3` → GATE-3 재발송(push·본문 갱신·코멘트 회신 초안을 「열린 질문」에) → 판정의 승인 범위만 실행 → `phase.sh set PR` → `DONE`. `phase.sh clear`는 사용자가 원할 때.
+
+### 7-M. DONE·HALT 뒤 메모리 정리
+
+이슈 진행의 정본은 상태 루트(`session.json`·`log`·`gates/`)다. 메모리에는 「다음 세션이 알아야 할 것」만 둔다(핸드북 §14.7). 이슈 진행 상태를 메모리에 적을 때는 이름을 `issue-<번호>-*.md`로 한다.
+
+1. 메모리 색인에서 이 이슈의 항목(`issue-<번호>-*`, 그리고 이 이슈를 가리키는 다른 줄)을 찾아 읽는다.
+2. 줄마다 **진행 상태**(단계·sha·대기·다음 할 일)인지 **교훈**(다음 이슈에도 행동을 바꿀 것)인지 가른다.
+3. 교훈이 있으면 **지우기 전에** 표로 사용자에게 보인다 — 교훈 · 근거(어느 게이트·어떤 실패) · 제안 행선지(장치 후보: 유지관리 가이드 §1-1의 실패 카드 / 규칙 후보: 저장소 문서·CLAUDE.md / 남길 feedback 메모리). 교정 뒤 같은 실패가 다시 났으면 그 feedback의 `recurred:`에 날짜를 덧붙인다. 사용자가 고른 대로 옮긴다.
+4. 진행 상태 줄은 지우고, 색인 줄도 지운다. 게이트 패킷·판정·전이 로그·`precheck.md`는 분석 데이터라 건드리지 않는다.
+5. `phase.sh swept "<요약>"` — 예) 「진행 메모리 2개 삭제, 교훈 1개 → 실패 카드 후보」. 진행 메모리가 없었으면 「없음」. 요약은 상태 로그에 남는다.
+
+3항에서 사용자 선택을 기다려야 하면 `phase.sh wait user "<무엇을>"` 뒤에 멈춘다(정리 대기 중에는 DONE·HALT에서도 대기 선언을 받는다). 선언 없이 멈추면 Stop 훅이 같은 멈춤에서 두 번까지 되돌린다. `phase.sh clear`와 `wt.sh rm`은 정리 전에는 거부된다(`wt.sh rm --force`는 경고하고 건너뛴 사실을 로그에 남긴다).
+
+발행 뒤 리뷰 반영으로 DONE에서 다시 작업 단계로 가면 정리 대기는 풀리고, 다음 DONE에서 다시 한다.
 
 ## 8. 스택 PR(선행 PR 브랜치 위에서 작업할 때)
 

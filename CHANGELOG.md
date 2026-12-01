@@ -28,6 +28,7 @@
 - **스킬 둘**: `away`(조정 세션 부재 모드 — 사용자 선택만 보류, 위임 범위의 게이트 판정은 계속), `pr-review`(남의 PR을 검사하고 승인 뒤 리뷰 게시).
 - **설정 키** `prWatch.sessions`·`prReview.authors`(`config.sh check`가 형식·셸 메타문자 검사), **사용자 설정** `session_launcher`.
 - **`evals/`** — 역할별 합성 평가 과제 22개(test-writer 3·implementer 3·refactorer 3·pr-reviewer 4·gate-reviewer 4·master 5), `run.sh`(모델·effort·변형 비교, `--dry-run`), `check.sh`(구조·픽스처·채점기 자가 검사). pr-reviewer xhigh 대 high, Opus 5 성향 대응 규칙의 존속을 다음 사이클에 이 세트로 잰다. 운영 게이트 기록은 실패 **유형** 분류에만 썼다.
+- **메모리 위생(핸드북 §14.7)** — 원칙 「컨텍스트에는 지금 행동을 바꾸는 것만, 기록은 컨텍스트 밖에」. ① 이슈가 DONE·HALT에 닿으면 `phase.sh`가 정리 대기 표식을 만들고, Stop 훅이 그 이슈의 진행 메모리 정리(교훈은 지우기 전에 장치·규칙 후보로 보이기)와 `phase.sh swept "<요약>"`을 요구한다. 게이트 패킷·판정·전이 로그는 지우지 않는다. ② 개인 계층 훅 둘(`user-global/hooks/` — 사용자 settings에 직접 등록, 팀 저장소로 가는 프로필에는 넣지 않음): `memory-budget.sh`(SessionStart — 전역 CLAUDE.md·MEMORY.md·CLAUDE.local.md의 상시 로드 분량을 재고 상한 초과·장치 후보·삭제 후보가 있을 때만 알림, 자동 삭제 없음), `memory-read-log.sh`(PostToolUse Read — 메모리 토픽 파일 읽은 날짜 기록). ③ feedback 메모리 수명: frontmatter `recurred:`에 재발 날짜가 있으면 장치 후보, 60일 동안 읽히지 않으면 삭제 후보. 회귀 테스트 `user-global/tests/memory-hooks.test.sh`(55건 — GNU 도구·CRLF·앞자리 0·파일 300개 포함). 조정 세션·정지·부재·PR 리뷰 스킬의 메모리 한 줄도 그 일이 끝나면 지운다.
 - **`docs/field-failures.md`** — 운영 실패 대장(카드 F-01~F-09). **`user-global/CLAUDE.md`** — 사용자 전역 원칙 원본(`~/.claude/CLAUDE.md`로 복사. 프로필에 섞이면 `sync.sh --check` 실패).
 
 ### Changed — 바뀜
@@ -46,7 +47,7 @@
 ### 이전 안내
 - **minor로 올린 근거**: 공개 인터페이스(README 「버전 정책」 — 플러그인 이름·스킬 이름·저장소 설정 스키마·프로필 파일 구조)는 깨지 않았다(설정 키는 추가만). `phase.sh`·`gate.sh` 명령 형식과 판정 파일 형식은 그 목록 밖이지만 진행 중인 이슈에는 영향이 있어 아래처럼 안내한다.
 - **진행 중인 이슈가 없을 때 올린다.** 1.0.0에서 만든 판정 파일에는 패킷 해시가 없고, `phase.sh wait "<자유 문장>"`은 거부된다. 진행 중 이슈는 1.0.0에서 끝내거나, 올린 뒤 게이트를 새 seq로 다시 보내 `verdict-template`으로 판정을 다시 받는다.
-- 검증: 재현 테스트를 먼저 써 실패 129건을 확인한 뒤 구현. 회귀 147 → 393건(sh·dash — 저장소 밖 금지어 목록이 없으면 금지어 검사 1건이 건너뛰어져 392). 스크립트 사본을 고장 내 테스트가 잡는지 뮤테이션 검사.
+- 검증: 재현 테스트를 먼저 써 실패 129건을 확인한 뒤 구현. 회귀 147 → 428건(sh·dash — 저장소 밖 금지어 목록이 없으면 금지어 검사 1건이 건너뛰어져 427). 스크립트 사본을 고장 내 테스트가 잡는지 뮤테이션 검사.
 
 ---
 

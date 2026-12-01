@@ -27,7 +27,7 @@ RED ──GATE-1──▶ GREEN ──GATE-2──▶ REFACTOR ─▶ REVIEW ─
 | 훅 | PreToolUse `guard.sh` (Edit·Write) | GREEN 이후 동결 대상 편집 차단 · 검토 세션의 타 워크트리 편집 차단 · 상태 파일·마스터의 판정 파일·검색 기록 직접 쓰기 차단 |
 | 훅 | PreToolUse `bash-guard.sh` (Bash) | `--no-verify`·`commit -n`, `push --force`·`-f`·`+refspec`(`--force-with-lease`는 허용), 기본 브랜치로의 push, 동결 대상에 대한 `sed -i`·리다이렉트·`tee`·`git checkout --`·`git restore`·`cp`/`mv`/`rm`, 상태·판정 파일 쓰기, 판정 없는 `phase.sh --force` 차단. 따옴표 없는 heredoc 본문의 백틱은 경고만. PR 생성·머지는 막지 않는다 |
 | 훅 | SessionStart `context.sh` | 이 워크트리의 상태 요약을 컨텍스트에 넣는다 |
-| 훅 | Stop `stop-guard.sh` | 할 일이 남은 단계에서 대기 선언(`phase.sh wait <review\|resource\|user\|stop\|ci>`) 없이 턴을 끝내면 되돌린다. 위임한 서브에이전트가 백그라운드로 돌고 있으면 허용하고(셸 작업은 해당 없음), 같은 멈춤에서는 최대 2회만 막는다 |
+| 훅 | Stop `stop-guard.sh` | 할 일이 남은 단계에서 대기 선언(`phase.sh wait <review\|resource\|user\|stop\|ci>`) 없이 턴을 끝내면 되돌린다. 위임한 서브에이전트가 백그라운드로 돌고 있으면 허용하고(셸 작업은 해당 없음), 같은 멈춤에서는 최대 2회만 막는다. DONE·HALT에서는 이 이슈의 진행 메모리 정리와 `phase.sh swept "<요약>"`을 요구한다(핸드북 §14.7) — 같은 멈춤에서 2회까지이고, 정리 중 사용자 선택을 기다리면 `phase.sh wait user`. 정리 전에는 `phase.sh clear`·`wt.sh rm`이 거부된다 |
 
 모든 스킬은 사용자가 직접 부를 때만 실행된다(`disable-model-invocation`). 에이전트는 `tdd` 스킬이 위임할 때만 쓰인다.
 

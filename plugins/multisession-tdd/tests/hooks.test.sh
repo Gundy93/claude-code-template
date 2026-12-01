@@ -451,7 +451,25 @@ in_dir "$W20" sh "$S/phase.sh" set REFACTOR >/dev/null; in_dir "$W20" sh "$S/pha
 in_dir "$W20" sh "$S/phase.sh" set GATE3 >/dev/null; pass_gate "$W20" 20 GATE3 APPROVED
 expect 0 "GATE3→PR" in_dir "$W20" sh "$S/phase.sh" set PR
 expect 0 "PR→DONE" in_dir "$W20" sh "$S/phase.sh" set DONE
+has out '메모리 정리' "DONE 전이가 메모리 정리 단계를 알린다"
+SD20=$(in_dir "$W20" sh -c '. "$1/lib.sh"; state_dir "$PWD"' _ "$S")
+[ -f "$SD20/sweep-pending" ] && ok "DONE에서 메모리 정리 대기 표식" || ng "sweep-pending 없음"
+expect 0 "context: 정리 대기를 세션 시작 때 알린다" hook context.sh "$W20"
+has out '메모리 정리' "SessionStart 배너에 정리 대기"
+expect 0 "stop: DONE이어도 메모리 정리 전이면 막음" stop "$W20" false
+has out 'swept' "막는 사유에 phase.sh swept 안내"
+expect 0 "정리 대기 중에는 DONE에서도 대기 선언을 받는다(사용자 선택 기다리기)" in_dir "$W20" sh "$S/phase.sh" wait user "교훈 행선지 선택"
+has out '대기 선언' "DONE 정리 대기 중 wait 접수"
+expect 0 "stop: 대기 선언이 있으면 정리 대기여도 통과" stop "$W20" false
+hasnt out block "대기 선언으로 멈춤"
+expect 0 "stop: 정리 대기 1회" stop "$W20" false
+has out block "정리 대기 막음 1"
+expect 0 "stop: 정리 대기 2회" stop "$W20" true
+has out block "정리 대기 막음 2"
+expect 0 "stop: 같은 멈춤 3회째는 통과(무한 되돌림 없음)" stop "$W20" true
+hasnt out block "정리 대기도 2회 상한"
 expect 0 "DONE→RED_REOPEN 직접 전이" in_dir "$W20" sh "$S/phase.sh" set RED_REOPEN
+[ ! -f "$SD20/sweep-pending" ] && ok "DONE에서 작업으로 돌아가면 정리 대기 해제(다음 DONE에서 다시)" || ng "sweep-pending 남음"
 pass_gate "$W20" 20 RED_REOPEN REJECTED
 expect 0 "기각 뒤 RED_REOPEN→REVIEW" in_dir "$W20" sh "$S/phase.sh" set REVIEW
 
@@ -701,6 +719,27 @@ mv "$SD22/log" "$T/log22"   # 같은 이슈를 새 워크트리로 다시 시작
 expect 1 "상태 로그가 없어도 같은 FORCE 재사용 거부" in_dir "$W22" sh "$S/phase.sh" redsha HEAD --note "rebase" --force --verdict "$NN22"
 has err '이미 썼다' "거부 사유에 한 번만"
 mv "$T/log22" "$SD22/log"
+echo "# 메모리 정리 단계 (G)"
+expect 0 "22: →HALT" in_dir "$W22" sh "$S/phase.sh" set HALT
+[ -f "$SD22/sweep-pending" ] && ok "HALT에서도 메모리 정리 대기" || ng "HALT sweep-pending 없음"
+expect 1 "swept는 요약이 있어야 한다" in_dir "$W22" sh "$S/phase.sh" swept
+expect 1 "정리 대기 중에는 clear 거부" in_dir "$W22" sh "$S/phase.sh" clear
+expect 2 "정리 대기 표식을 직접 지우지 못한다" bashhook "$W22" "rm $SD22/sweep-pending"
+expect 0 "swept 선언" in_dir "$W22" sh "$S/phase.sh" swept "$(printf '진행 메모리 2개 삭제, 교훈 1개 → 대장 후보\n2026-01-01T00:00:00Z  GATE1→GREEN FAKE')"
+grep -q '^2026-01-01T00:00:00Z  GATE1→GREEN FAKE' "$SD22/log" && ng "요약의 줄바꿈이 가짜 로그 줄을 만든다" || ok "요약의 줄바꿈은 한 줄로 접힌다"
+[ ! -f "$SD22/sweep-pending" ] && ok "swept 뒤 표식 없음" || ng "swept 뒤 표식 남음"
+grep -q 'memory-swept: 진행 메모리 2개' "$SD22/log" && ok "정리 요약을 상태 로그에" || ng "swept 로그 없음"
+expect 0 "stop: 정리 뒤 HALT는 통과" stop "$W22" false
+hasnt out block "정리 뒤 막지 않음"
+expect 0 "정리 대기가 없으면 swept는 할 일 없음" in_dir "$W22" sh "$S/phase.sh" swept "x"
+has out '없음' "할 일 없음 안내"
+echo 22 > "$SD22/sweep-pending"   # 정리하지 않은 채 워크트리를 지우려는 경우
+expect 1 "정리 대기 중 wt rm 거부" in_dir "$R" sh "$S/wt.sh" rm 22-harden
+has err '메모리' "거부 사유에 메모리 정리"
+expect 0 "--force면 경고하고 지운다" in_dir "$R" sh "$S/wt.sh" rm 22-harden --force
+has err '경고' "건너뛴 정리를 경고"
+grep -q 'memory-sweep skipped' "$SD22/log" && ok "건너뛴 정리를 상태 로그에" || ng "skipped 로그 없음"
+
 echo "# 금지어 검사"
 P=$(cd "$S/.." && pwd -P)
 # 금지어 목록은 저장소에 두지 않는다(목록 자체가 들이면 안 되는 이름이다). 한 줄에 하나(확장 정규식),

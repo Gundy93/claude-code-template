@@ -11,13 +11,14 @@
 #   phase.sh redsha <sha> --note "..." [--force --verdict <NN>]  base를 merge한 뒤 새 RED 기준(동결 기준점)
 #     <sha>는 이전 redSha를 조상으로 둔 머지 커밋이어야 한다. 그 밖은 판정의 「FORCE: redsha」 줄로만
 #   phase.sh freeze set <목록 파일> | show | clear   이슈별 동결 목록(INIT·RED에서만 바꾼다)
+#   phase.sh swept "<요약>"   DONE·HALT 뒤 이 이슈의 진행 메모리를 정리했다는 선언(Stop 훅이 그 전까지 막는다)
 #   phase.sh get | show | status | clear
 set -u
 . "$(dirname "$0")/lib.sh"
 sd=$(state_dir "$PWD"); sj="$sd/session.json"
 usage() { sed -n '2,15p' "$0" | grep '^#'; exit 1; }
 need() { [ -f "$sj" ] && [ -f "$sd/phase" ] || die "활성 상태 없음: $sd (phase.sh init 먼저)"; }
-log() { printf '%s  %s\n' "$(now_iso)" "$1" >> "$sd/log"; }
+log() { printf '%s  %s\n' "$(now_iso)" "$(printf '%s' "$1" | tr '\r\n' '  ')" >> "$sd/log"; }   # 한 항목 한 줄 — 값의 줄바꿈이 가짜 로그 줄을 만들지 못하게
 head_sha() { git -C "$PWD" rev-parse HEAD 2>/dev/null || echo ""; }
 val() { [ $# -ge 2 ] || die "$1 뒤에 값이 필요하다"; }
 PHASES="INIT RED GATE1 GREEN GATE2 REFACTOR REVIEW GATE3 PR DONE RED_REOPEN HALT"
@@ -166,7 +167,11 @@ case "$cmd" in
           --argjson seq "$seq0" \
           '{issue:$issue, branch:$branch, base:$base, phase:"INIT", redSha:"", greenSha:"", gateSeq:$seq, planPath:$plan, reviewSession:$review, masterSession:$master, worktree:$wt, updatedAt:$ts}' > "$sj"
     printf 'INIT\n' > "$sd/phase"
-    rm -f "$sd/waiting" "$sd/stop-blocks" "$sd/frozen-paths" "$sd/frozen-specs"
+    if [ -f "$sd/sweep-pending" ]; then
+      echo "경고: 이전 이슈($(cat "$sd/sweep-pending"))의 메모리 정리를 하지 않았다 — 그 이슈의 진행 메모리를 지금 정리한다" >&2
+      log "memory-sweep skipped: $(cat "$sd/sweep-pending")"
+    fi
+    rm -f "$sd/waiting" "$sd/stop-blocks" "$sd/frozen-paths" "$sd/frozen-specs" "$sd/sweep-pending"
     log "init issue=$issue branch=$branch base=$base master=$master review=$review gateSeq=$seq0"
     echo "초기화: $sd (issue $issue, INIT, base $base)"
     ;;
@@ -217,13 +222,23 @@ case "$cmd" in
     log "${cur}→${new} head=${sha}${vnote:+ $vnote}${note:+ note=$note}${fnote:+ $fnote}"
     rm -f "$sd/waiting" "$sd/stop-blocks"
     echo "$cur → $new (HEAD $sha)"
+    # 이슈가 끝나면(DONE·HALT) 진행 메모리를 정리한다 — 기록의 정본은 상태 루트(session.json·log·gates/)다.
+    case "$new" in
+      DONE|HALT)
+        json_get "$sj" issue > "$sd/sweep-pending"
+        echo "메모리 정리 대기: 이 이슈의 진행 메모리(issue-$(json_get "$sj" issue)-*)를 정리한다 — 교훈은 지우기 전에 장치·규칙 후보로 보이고, 끝나면 phase.sh swept \"<요약>\" (tdd 스킬 「DONE 뒤 메모리 정리」)" ;;
+      *) rm -f "$sd/sweep-pending" ;;
+    esac
     ;;
   wait)
     need; kind=${1:-}; [ $# -gt 0 ] && shift; desc=${1:-}
     okk=0; for k in $WAITS; do [ "$k" = "$kind" ] && okk=1; done
     [ $okk -eq 1 ] || die "대기 사유는 정해진 값만: $WAITS — 예) phase.sh wait resource \"검사 자원 승인\""
     cur=$(json_get "$sj" phase)
-    case "$cur" in GATE1|GATE2|GATE3|RED_REOPEN|PR|DONE|HALT) echo "대기 선언 불필요: $cur 는 원래 멈춰도 되는 단계다"; exit 0 ;; esac
+    case "$cur" in
+      DONE|HALT) [ -f "$sd/sweep-pending" ] || { echo "대기 선언 불필요: $cur 는 원래 멈춰도 되는 단계다"; exit 0; } ;;   # 메모리 정리 중 사용자 선택을 기다릴 때는 받는다
+      GATE1|GATE2|GATE3|RED_REOPEN|PR) echo "대기 선언 불필요: $cur 는 원래 멈춰도 되는 단계다"; exit 0 ;;
+    esac
     printf '%s %s\n' "$kind" "$desc" > "$sd/waiting"; log "wait: $kind${desc:+ $desc}"; echo "대기 선언: $kind${desc:+ — $desc}"
     ;;
   base)
@@ -283,6 +298,13 @@ case "$cmd" in
       *) usage ;;
     esac
     ;;
+  swept)
+    need; sum=${1:-}
+    if [ ! -f "$sd/sweep-pending" ]; then echo "메모리 정리 대기 없음"; exit 0; fi
+    [ -n "$sum" ] || die "정리 요약이 필요하다 — 예) phase.sh swept \"진행 메모리 2개 삭제, 교훈 1개 → 실패 대장 후보\""
+    log "memory-swept: $sum (issue $(cat "$sd/sweep-pending"))"; rm -f "$sd/sweep-pending" "$sd/stop-blocks"
+    echo "메모리 정리 기록: $sum"
+    ;;
   get) need; cat "$sd/phase" ;;
   show) need; jq . "$sj" ;;
   status)
@@ -293,6 +315,7 @@ case "$cmd" in
     ;;
   clear)
     need; cur=$(json_get "$sj" phase)
+    [ ! -f "$sd/sweep-pending" ] || die "메모리 정리가 남았다 — 정리하고 phase.sh swept \"<요약>\"(진행 메모리가 없었으면 \"없음\") 뒤에 clear"
     case "$cur" in DONE|HALT) rm -f "$sd/phase" "$sd/waiting" "$sd/stop-blocks"; log "clear"; echo "phase 파일 삭제(session.json·log 보존)";;
       *) die "DONE/HALT에서만 clear 가능(현재 $cur)" ;; esac
     ;;

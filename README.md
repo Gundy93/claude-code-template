@@ -11,6 +11,7 @@ Claude Code 프로젝트의 시작점. 신규 프로젝트는 이 템플릿에�
 - **플러그인 `multisession-tdd` 1.1.0**: Bash 훅(`--no-verify`·force push·기본 브랜치 push·동결 대상 쓰기 차단), 전이마다 결과 검사(testdiff — 수단과 무관하게 동결 위반을 잡는다), 판정 값·패킷 자리표시의 기계 검증, 판정 근거가 있는 `--force`만 허용, 착수 전 중복 검색·원격 sha 대조·PR 발행 감지·부재 모드·PR 리뷰 세션.
 - **유지관리 트리거 T8 「운영 중 같은 실패가 두 번 반복됨」**과 실패 대장([`docs/field-failures.md`](docs/field-failures.md)), 역할별 평가 과제 세트([`evals/`](evals/README.md)).
 - **사용자 전역 CLAUDE.md 원본**([`user-global/CLAUDE.md`](user-global/CLAUDE.md) — `~/.claude/CLAUDE.md`로 복사, 프로젝트에는 넣지 않는다). 프로필의 「`/model` 교체 금지」를 「모델 전환은 예외·세션 단위·기본값 저장 금지」로 다듬었다.
+- **메모리 위생**(핸드북 §14.7): 이슈가 끝나면 진행 메모리를 정리하는 단계(플러그인 Stop 훅이 요구), 개인 계층 상시 로드 분량 상한과 feedback 메모리 수명 규칙을 재는 훅 둘([`user-global/README.md`](user-global/README.md)).
 
 → 전체 이력: [`CHANGELOG.md`](CHANGELOG.md) · 배경·근거: [`HANDBOOK.md`](HANDBOOK.md) 제6부
 
@@ -22,7 +23,7 @@ Claude Code 프로젝트의 시작점. 신규 프로젝트는 이 템플릿에�
 - **`profiles/standard/`** — 핸드북 풀셋업 (8개 에이전트 + 검증 강도 라우팅 스킬).
 - **`docs/`** — 프로필 선택 기준, 부트스트랩 프롬프트, [유지관리 가이드](docs/maintenance-guide.md) (신모델 출시 시 업데이트 절차).
 - **`shared/`** — 두 프로필 공통 자산 (유지관리용).
-- **`user-global/CLAUDE.md`** — 사용자 전역 원칙의 원본. `~/.claude/CLAUDE.md`로 복사해 쓴다. 프로젝트 저장소에는 복사하지 않는다(`profiles/`·`shared/` 밖에 두었고, 프로필에 섞이면 `sync.sh --check`가 실패한다).
+- **`user-global/`** — 개인 계층 원본. 사용자 전역 원칙(`CLAUDE.md` → `~/.claude/CLAUDE.md`)과 메모리 위생 훅(상시 로드 분량 상한·feedback 수명 — [`user-global/README.md`](user-global/README.md)). 프로젝트 저장소에는 복사하지 않는다(`profiles/`·`shared/` 밖에 두었고, 프로필에 섞이면 `sync.sh --check`가 실패한다).
 - **`evals/`** — 역할별 평가 과제 세트(합성). 모델·effort를 바꿨을 때 규칙과 배정이 여전히 맞는지 잰다.
 - **`scripts/sync.sh`** — shared/ → profiles/ 동기화 스크립트 (유지관리용).
 - **`plugins/multisession-tdd/`** — 선택 설치하는 멀티세션 TDD 플러그인. 저장소 루트의 `.claude-plugin/marketplace.json`이 이 저장소를 플러그인 마켓플레이스로 만든다.
@@ -127,7 +128,8 @@ claude-code-template/
 │   └── multisession-tdd/        # 선택 설치 플러그인 (스킬·에이전트·훅·스크립트·테스트)
 ├── shared/                      # 두 프로필 공통 원본 (유지관리용)
 ├── user-global/
-│   └── CLAUDE.md                # 사용자 전역 원칙 원본(~/.claude/CLAUDE.md로 복사)
+│   ├── CLAUDE.md                # 사용자 전역 원칙 원본(~/.claude/CLAUDE.md로 복사)
+│   └── hooks/                   # 메모리 위생 훅(개인 settings에 등록 — README 참고)
 ├── evals/                       # 역할별 평가 과제 세트
 └── scripts/
     └── sync.sh                  # shared/ → profiles/ 동기화 (유지관리용)

@@ -37,7 +37,9 @@ the default.
   master session per issue, a separate review session that rules on each gate, and a hook that freezes
   the tests once the RED gate is approved. This repository doubles as a plugin marketplace
   (`.claude-plugin/marketplace.json`).
-- **`user-global/CLAUDE.md`** — a source for your user-wide `~/.claude/CLAUDE.md`. Copy it there;
+- **`user-global/`** — sources for your personal layer: `CLAUDE.md` for your user-wide
+  `~/.claude/CLAUDE.md`, and memory-hygiene hooks (a size budget for always-loaded memory and a
+  lifetime rule for feedback memories — see `user-global/README.md`). Copy them there;
   never into a project (it sits outside `profiles/` and `shared/`, and `sync.sh --check` fails if it
   leaks into a profile).
 - **`evals/`** — synthetic evaluation tasks per role, to re-check rules and model/effort assignments

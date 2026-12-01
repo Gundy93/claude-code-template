@@ -1,0 +1,16 @@
+{
+  "env": {
+    "MEMHYG_GLOBAL_LINES": "60",
+    "MEMHYG_INDEX_LINES": "60",
+    "MEMHYG_TOTAL_BYTES": "12288",
+    "MEMHYG_STALE_DAYS": "60"
+  },
+  "hooks": {
+    "SessionStart": [
+      { "matcher": "startup|resume|clear|compact", "hooks": [ { "type": "command", "command": "sh \"$HOME/.claude/hooks/memory-hygiene/memory-budget.sh\"" } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Read", "hooks": [ { "type": "command", "command": "sh \"$HOME/.claude/hooks/memory-hygiene/memory-read-log.sh\"" } ] }
+    ]
+  }
+}

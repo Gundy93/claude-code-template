@@ -104,7 +104,7 @@ allowed-tools: Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ## 8. 기록과 인계
 
 - 파일 이름: `NN-verdict.md`(`gate.sh verdict-template`으로) · `NN-verdict.draft.md`(부재 중 초안) · `NN-review-notes.md` · `NN-publish-check.md` · `NN-merge-check.md` · `NN-pr-body*.md` · `NN-context.md`. 번호는 그 폴더 안에서 이어 붙인다. 스크립트가 쓰는 것: 이슈 폴더의 `precheck.md`(precheck.sh), 저장소 폴더의 `away-*.md`·`AWAY`(away.sh). PR 리뷰 세션은 `pr-<번호>/`에 쓴다.
-- 메모리는 이슈별 상태와 규칙을 나눠 적는다.
+- 메모리는 이슈별 상태와 규칙을 나눠 적는다. 이슈 상태 줄은 이름에 이슈를 붙이고(`issue-<번호>-*`), 그 이슈가 DONE·HALT·머지되면 지운다 — 교훈이 섞여 있으면 지우기 전에 장치·규칙 후보로 사용자에게 보인다(tdd 스킬 7-M과 같다). 정지·재개·부재 때 남긴 한 줄도 그 일이 끝나면 지운다. 기록의 정본은 상태 루트와 게이트 폴더다(핸드북 §14.7).
 - 사용자가 요구할 때만 핸드오프 문서를 만든다. 사본은 `<게이트>/`에 둔다.
 - 세션을 닫을 때 대기열의 「현재」 줄을 비우고, 다음 조정 세션이 승인을 이어받는다는 한 줄을 남긴다.
 

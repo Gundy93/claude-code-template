@@ -22,6 +22,11 @@ if [ "${1:-}" = rm ]; then
   if [ -f "$sd/phase" ] && [ $force -eq 0 ]; then
     p=$(cat "$sd/phase"); case "$p" in DONE|HALT) ;; *) die "phase=$p (진행 중). 정말 지우려면 --force" ;; esac
   fi
+  if [ -f "$sd/sweep-pending" ]; then   # 끝난 이슈의 메모리 정리(phase.sh swept)를 건너뛰고 지우려는 경우
+    [ $force -eq 1 ] || die "이슈 $(cat "$sd/sweep-pending")의 메모리 정리가 남았다 — 워크트리에서 정리하고 phase.sh swept \"<요약>\" 뒤에 rm(건너뛰려면 --force)"
+    echo "경고: 이슈 $(cat "$sd/sweep-pending")의 메모리 정리를 건너뛴다 — 그 이슈의 진행 메모리를 지금 정리한다" >&2
+    printf '%s  memory-sweep skipped: %s (wt rm --force)\n' "$(now_iso)" "$(cat "$sd/sweep-pending")" >> "$sd/log"; rm -f "$sd/sweep-pending"
+  fi
   if [ -n "$(git -C "$wt" status --porcelain --untracked-files=no)" ]; then
     git -C "$wt" status --short --untracked-files=no >&2
     die "추적 파일에 커밋되지 않은 변경이 있다. 커밋하거나 되돌린 뒤 다시 실행."
