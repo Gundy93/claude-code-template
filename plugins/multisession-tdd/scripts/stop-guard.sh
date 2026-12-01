@@ -28,4 +28,4 @@ active=$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)
 if [ "$n" -ge 2 ]; then rm -f "$sd/stop-blocks"; printf '%s  stop 허용(막기 2회 초과)\n' "$(now_iso)" >> "$sd/log"; exit 0; fi
 echo $((n + 1)) > "$sd/stop-blocks"
 printf '%s  stop 막음(phase=%s)\n' "$(now_iso)" "$phase" >> "$sd/log"
-jq -n --arg p "$phase" --arg w "$(dirname "$0")/phase.sh" '{decision:"block", reason:("multisession-tdd: 단계 " + $p + "에서 턴을 끝내려 한다. 이 단계의 남은 일(위임 결과 받기 → 검증 → 커밋 → 다음 phase.sh set / 게이트 패킷 발송)을 이어서 해라. 정말 기다려야 하면 먼저 `sh " + $w + " wait \"<사유>\"`를 실행한 뒤 멈춘다 — 허용 사유: 자원 승인 대기 · 검토 세션 회신 대기 · 사용자 결정 대기 · 사용자가 멈추라고 함.")}'
+jq -n --arg p "$phase" --arg w "$(dirname "$0")/phase.sh" '{decision:"block", reason:("multisession-tdd: 단계 " + $p + "에서 턴을 끝내려 한다. 이 단계의 남은 일(위임 결과 받기 → 검증 → 커밋 → 다음 phase.sh set / 게이트 패킷 발송)을 이어서 해라. 정말 기다려야 하면 먼저 `sh " + $w + " wait <사유> \"<설명>\"`를 실행한 뒤 멈춘다 — 사유 값: review(검토 세션 회신) · resource(자원 승인) · user(사용자 결정) · stop(사용자가 멈추라고 함) · ci(CI·PR 상태). 위임한 서브에이전트가 백그라운드로 돌고 있으면 선언 없이 멈춰도 된다.")}'

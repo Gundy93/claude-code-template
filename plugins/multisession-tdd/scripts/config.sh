@@ -45,13 +45,25 @@ case "$cmd" in
     case "$b" in -*|/*|*/) echo "base가 잘못됐다: $b" >&2; bad=1 ;; */*) ;; *) echo "base는 <원격>/<브랜치> 형식: $b" >&2; bad=1 ;; esac
     r=${b%%/*}; case "$r" in ''|-*) ;; *) git remote get-url -- "$r" >/dev/null 2>&1 || { echo "원격 $r 이 없다" >&2; bad=1; } ;; esac
     for k in copyOnWorktree planGlob; do
-      cfg "$PWD" ".$k[]?" > "${TMPDIR:-/tmp}/mstdd-check.$$"
-      while IFS= read -r v; do [ -z "$v" ] || safe_rel "$v" || { echo "$k: 저장소 안의 상대 경로여야 한다(/, ~, .. 불가): $v" >&2; bad=1; }; done < "${TMPDIR:-/tmp}/mstdd-check.$$"
-      rm -f "${TMPDIR:-/tmp}/mstdd-check.$$"
+      tf=$(mktemp) || die "임시 파일을 만들지 못했다"
+      cfg "$PWD" ".$k[]?" > "$tf"
+      while IFS= read -r v; do [ -z "$v" ] || safe_rel "$v" || { echo "$k: 저장소 안의 상대 경로여야 한다(/, ~, .. 불가): $v" >&2; bad=1; }; done < "$tf"
+      rm -f "$tf"
     done
     cfg "$PWD" '.testGlobs[]?' | while IFS= read -r g; do
       case "$g" in */*) ;; *) echo "경고: testGlobs \"$g\"에 /가 없다 — git은 루트에서만, 훅은 모든 깊이에서 맞춘다. \"**/$g\"로 쓴다." >&2 ;; esac
     done
+    # 선택 키 — 있으면 형식을 본다(pr-watch.sh가 실행 전에 다시 검사한다)
+    pw=$(jq -r '.prWatch.sessions // [] | if type == "array" then .[] | if type == "object" then "\(.name // "")\t\(.prompt // "")" else "\t" end else "!" end' "$f")
+    [ "$pw" = "!" ] && { echo "prWatch.sessions는 배열" >&2; bad=1; }
+    tf=$(mktemp) || die "임시 파일을 만들지 못했다"
+    printf '%s\n' "$pw" | while IFS="$(printf '\t')" read -r nm pp; do
+      [ -n "$nm$pp" ] || continue
+      valid_id "$(printf '%s' "$nm" | sed -e 's/{issue}/1/g' -e 's/{pr}/1/g')" || echo "prWatch.sessions name은 영숫자와 . _ - 만({issue}·{pr} 치환): $nm" >&2
+      case "$pp" in ''|*[\$\`\;\|\&\<\>\'\"\\]*) echo "prWatch.sessions prompt는 비지 않고 셸 메타문자가 없어야 한다: $pp" >&2 ;; esac
+    done > "$tf" 2>&1
+    [ -s "$tf" ] && { cat "$tf" >&2; bad=1; }; rm -f "$tf"
+    jq -e '.prReview.authors // [] | type == "array" and all(.[]; type == "string" and test("^[A-Za-z0-9][A-Za-z0-9-]*$"))' "$f" >/dev/null || { echo "prReview.authors는 로그인 문자열 배열" >&2; bad=1; }
     [ $bad -eq 0 ] || exit 1
     echo "OK: $f" ;;
   *) sed -n '2,12p' "$0" | grep '^#'; exit 1 ;;

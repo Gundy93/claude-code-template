@@ -107,29 +107,114 @@ match_glob() {
   return 1
 }
 
-# 테스트 경로 판정(동결 대상) — is_test_path <절대 경로> <작업 트리 루트>
-# 상대 경로는 git이 정한다(--show-prefix) — 심볼릭 링크·대소문자·./ 표기가 달라도 같은 경로가 된다.
+# 경로 → 저장소 상대 경로(git이 정한다 — --show-prefix). 심볼릭 링크·./ 표기가 달라도 같은 경로가 된다.
+# 반환: 0 출력함 / 1 git 밖 / 3 판정 불가한 . / .. 표기
+rel_of() {
+  _d=$(existing_dir "$(dirname "$1")")
+  _prefix=$(git -C "$_d" rev-parse --show-prefix 2>/dev/null) || return 1
+  _rest=${1#"$_d"}; _rest=${_rest#/}
+  case "/$_rest/" in */./*|*/../*) return 3 ;; esac
+  printf '%s%s' "$_prefix" "$_rest" | sed 's#//*#/#g'
+}
+# 대소문자를 구분하지 않는 저장소(core.ignorecase)에서는 표기만 바꾼 우회를 막으려고 소문자로 비교한다.
+case_fold_of() { if [ "$(git -C "$(existing_dir "$1")" config --get core.ignorecase 2>/dev/null)" = true ]; then echo lower; else echo cat; fi; }
+# 글롭 목록(한 줄에 하나) 중 하나에 맞나 — globs_match <rel> <목록> <lc>
+globs_match() {
+  while IFS= read -r _g; do
+    [ -n "$_g" ] || continue
+    _g=$(printf '%s' "$_g" | $3)
+    match_glob "$1" "$_g" && return 0
+  done <<EOF
+$2
+EOF
+  return 1
+}
+
+# 테스트 경로 판정 — is_test_path <절대 경로> <작업 트리 루트>
 # 반환: 0 테스트 경로(또는 판정 불가한 . / .. 표기) / 1 아님 / 2 설정 없음
 is_test_path() {
   has_config "$2" || return 2
   globs=$(cfg "$2" '.testGlobs[]?')
   [ -n "$globs" ] || return 2
-  d=$(existing_dir "$(dirname "$1")")
-  prefix=$(git -C "$d" rev-parse --show-prefix 2>/dev/null) || return 1
-  rest=${1#"$d"}; rest=${rest#/}
-  case "/$rest/" in */./*|*/../*) return 0 ;; esac
-  # 대소문자를 구분하지 않는 저장소(core.ignorecase)에서는 표기만 바꾼 우회를 막으려고 소문자로 비교한다.
-  lc=cat; [ "$(git -C "$d" config --get core.ignorecase 2>/dev/null)" = true ] && lc=lower
-  rel=$(printf '%s' "$prefix$rest" | $lc)
-  while IFS= read -r g; do
-    [ -n "$g" ] || continue
-    g=$(printf '%s' "$g" | $lc)
-    match_glob "$rel" "$g" && return 0
-  done <<EOF
-$globs
-EOF
+  rel=$(rel_of "$1"); rc=$?
+  [ $rc -eq 3 ] && return 0
+  [ $rc -eq 0 ] || return 1
+  lc=$(case_fold_of "$1")
+  globs_match "$(printf '%s' "$rel" | $lc)" "$globs" "$lc"
+}
+
+# GATE1에서 찍은 동결 범위 스냅숏(phase.sh가 쓴다). 있으면 동결 판정은 설정이 아니라 이것을 쓴다 —
+# 동결 중에 설정의 testGlobs를 바꿔 범위를 지우는 것을 막는다.
+frozen_snapshot() { _f="$(state_dir "$1")/frozen-specs"; [ -s "$_f" ] && printf '%s' "$_f"; }
+# 이슈별 동결 목록 — 상태 폴더의 frozen-paths가 있으면 동결은 그 목록(글롭, 저장소 상대)만이다.
+# 테스트 장치 자체가 구현인 이슈에서 쓴다. INIT·RED에서만 정하고(phase.sh freeze), GATE1 패킷에 실린다.
+frozen_list() { _f="$(state_dir "$1")/frozen-paths"; [ -s "$_f" ] && printf '%s' "$_f"; }
+# 동결 대상 판정 — is_frozen_path <절대 경로> <작업 트리 루트>. 반환은 is_test_path와 같다.
+is_frozen_path() {
+  # 심볼릭 링크면 가리키는 곳도 본다(링크를 거친 쓰기)
+  if [ -L "$1" ] && [ "${_fz_depth:-0}" -lt 5 ]; then
+    _t=$(readlink "$1"); case "$_t" in /*) ;; *) _t="$(dirname "$1")/$_t" ;; esac
+    _fz_depth=$((${_fz_depth:-0} + 1)); is_frozen_path "$_t" "$2"; _r=$?; _fz_depth=$((_fz_depth - 1))
+    [ $_r -eq 1 ] || return $_r
+  fi
+  if _fs=$(frozen_snapshot "$2"); then _src=$(grep -v '^[[:space:]]*$' "$_fs")
+  elif _fl=$(frozen_list "$2"); then _src=$(grep -v '^[[:space:]]*$' "$_fl")
+  else is_test_path "$1" "$2"; return; fi
+  rel=$(rel_of "$1"); rc=$?
+  [ $rc -eq 3 ] && return 0
+  [ $rc -eq 0 ] || return 1
+  lc=$(case_fold_of "$1")
+  globs_match "$(printf '%s' "$rel" | $lc)" "$_src" "$lc"
+}
+# 동결 대상 pathspec(git용) — 목록이 있으면 목록, 없으면 testGlobs. 한 줄에 하나.
+frozen_specs() {
+  if _fs=$(frozen_snapshot "$1"); then grep -v '^[[:space:]]*$' "$_fs"
+  elif _fl=$(frozen_list "$1"); then grep -v '^[[:space:]]*$' "$_fl"; else cfg "$1" '.testGlobs[]?'; fi
+}
+
+# 경로의 존재하는 부분을 물리 경로로 바꾼다(심볼릭 링크·.. 표기로 상태 루트를 비껴가지 못하게)
+canon_path() {
+  _d=$(existing_dir "$1"); _r=${1#"$_d"}; _c=$(cd "$_d" 2>/dev/null && pwd -P) || _c=$_d
+  # 남은(아직 없는) 부분의 . / .. 를 글자로 정리한다 — 없는 디렉토리를 끼운 ..로 비껴가지 못하게
+  printf '%s%s' "$_c" "$_r" | awk -F/ '{ n = 0; for (i = 1; i <= NF; i++) { if ($i == "" || $i == ".") continue; if ($i == "..") { if (n > 0) n--; continue } p[++n] = $i } o = ""; for (i = 1; i <= n; i++) o = o "/" p[i]; print (o == "" ? "/" : o) }'
+}
+# under_root <경로> <state|gates> — 상태 루트 아래인가
+under_root() { _p=$(canon_path "$1" | lower); _b=$(canon_path "$ROOT/$2" | lower); case "$_p/" in "$_b"/*) return 0 ;; esac; return 1; }   # 대소문자 무시 파일 시스템 대비로 소문자 비교(더 넓게 막는 쪽)
+# 쓰기 대상 판정(Edit·Write·Bash 공통) — 상태 파일·판정·검색 기록은 스크립트와 검토 세션만 쓴다.
+# 이 세션이 어느 이슈의 마스터인가 — SessionStart 훅(context.sh)이 활성 상태의 sessions에 세션 id를 적는다.
+# cwd만으로 가르면 마스터가 main 워크트리로 cd한 뒤 쓰는 것을 못 막는다.
+is_master_sid() {
+  [ -n "${1:-}" ] || return 1
+  for _sdir in "$ROOT"/state/*; do
+    [ -f "$_sdir/phase" ] && [ -f "$_sdir/sessions" ] && grep -qxF -- "$1" "$_sdir/sessions" && return 0
+  done
   return 1
 }
+is_master() { active_state "$1" || is_master_sid "${2:-}"; }
+# write_violation <절대 경로> <cwd> [세션 id] → 위반이면 사유를 출력하고 0
+write_violation() {
+  if under_root "$1" state; then echo "상태 파일은 phase.sh로만 바꾼다: $1"; return 0; fi
+  if under_root "$1" gates; then
+    case "$(basename "$1" | lower)" in
+      *-verdict.md) if is_master "$2" "${3:-}"; then echo "판정 파일은 검토 세션이 쓴다(마스터 세션은 쓰지 않는다): $1"; return 0; fi ;;
+      precheck.md) echo "착수 전 검색 기록은 precheck.sh로만 쓴다: $1"; return 0 ;;
+      force-used) echo "FORCE 사용 기록은 phase.sh로만 쓴다: $1"; return 0 ;;
+    esac
+  fi
+  # 활성 이슈의 마스터는 저장소 설정을 바꾸지 않는다(동결 범위·검사 명령이 여기서 온다)
+  if is_master "$2" "${3:-}"; then
+    _cf=$(config_file "$2" 2>/dev/null) && [ "$(canon_path "$1" | lower)" = "$(canon_path "$_cf" | lower)" ] && { echo "마스터 세션은 저장소 설정을 바꾸지 않는다(검토 세션에서): $1"; return 0; }
+  fi
+  return 1
+}
+
+# 단계 분류
+FROZEN_PHASES="GREEN GATE2 REFACTOR REVIEW GATE3 PR RED_REOPEN"
+frozen_phase() { case "$1" in GREEN|GATE2|REFACTOR|REVIEW|GATE3|PR|RED_REOPEN) return 0 ;; esac; return 1; }
+# 사람이 읽는 현지 시각(패킷·판정·부재 파일). 로그는 now_iso(UTC).
+now_local() { date '+%Y-%m-%d %H:%M:%S %Z'; }
+# 파일 내용 해시(판정이 가리키는 패킷이 그 뒤 바뀌었는지 본다)
+file_hash() { git hash-object --no-filters -- "$1" 2>/dev/null; }
 
 lower() { tr '[:upper:]' '[:lower:]'; }
 json_get() { jq -r --arg k "$2" '.[$k] // empty' "$1" 2>/dev/null; }

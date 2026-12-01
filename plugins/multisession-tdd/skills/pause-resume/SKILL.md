@@ -15,10 +15,10 @@ allowed-tools: Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 ## 공통 규칙
 
-- 시각은 `date`로 잰다. 상태 루트는 `sh ${CLAUDE_PLUGIN_ROOT}/scripts/config.sh root`의 출력(이하 `<루트>`).
+- 상태 루트는 `sh ${CLAUDE_PLUGIN_ROOT}/scripts/config.sh root`의 출력(이하 `<루트>`).
 - 쓰는 곳: `<루트>/pause-<YYYY-MM-DD>-<slug>.md`(정지 메모) · `<루트>/resource-queue.md`(한 줄) · 조정 세션 메모리(한 줄). 작업 트리와 `state/`는 건드리지 않는다.
 - 메시지는 `SendMessage`로 **세션 이름**에 보낸다. 소켓 주소는 바뀌므로 적지 않는다. 대상은 `ListAgents`의 전 세션이다 — 관할 밖 세션(다른 조정·리뷰 세션)도 포함한다.
-- 메시지 첫 줄은 `MSTDD PAUSE · 조정 세션 <이름> · <시각>` 또는 `MSTDD RESUME · …`.
+- 메시지 첫 줄은 `MSTDD PAUSE · 조정 세션 <이름> · <gate.sh now 출력>` 또는 `MSTDD RESUME · …`.
 
 ## pause
 
@@ -29,7 +29,7 @@ allowed-tools: Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
    - **대기 중 세션**(판정·자원 승인 대기) — 「그대로 대기. 재개 전에는 메시지 없음.」
    - **다른 검토 세션** — 「새 판정·자원 신청·외부 반영을 멈춘다. 재개는 이 세션이 알린다.」
    - 공통 꼬리 — 「재개는 사용자가 <조정 세션>에 신호를 주면 내가 RESUME를 보낸다. 그 전에는 새 작업·자원 사용·메시지 없음.」
-   - 마스터는 멈추기 직전에 `phase.sh wait "사용자가 멈추라고 함"`을 실행해야 Stop 훅에 걸리지 않는다. 이것을 메시지에 적는다.
+   - 마스터는 멈추기 직전에 `phase.sh wait stop "PAUSE"`를 실행해야 Stop 훅에 걸리지 않는다(게이트 대기 단계·PR·DONE이면 선언이 필요 없다). 이것을 메시지에 적는다.
 3. 정지 메모를 쓴다.
    - 「정지 전파」 — 세션마다 상태와 지시한 마무리 범위.
    - 「재개 때 할 것(순서)」 — ① 다시 잴 명령 ② 이 세션이 하다 만 것(어느 게이트에서 무엇을 확인했고 무엇이 남았는지, 사용자 결정이 필요한 항목과 선택지) ③ RESUME 전파 순서와 세션별 이어갈 일 ④ 대기열 순서.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# RED sha 이후 테스트 경로(설정 testGlobs)가 바뀌지 않았는지(커밋 + 워킹트리) 검사한다.
+# RED sha 이후 동결 대상(이슈별 동결 목록, 없으면 설정 testGlobs)이 바뀌지 않았는지(커밋 + 워킹트리 + 추적 안 된 파일) 검사한다.
 #   testdiff.sh [RED_SHA] [-C <dir>]
 # 종료 코드: 0 무변경 / 1 변경 있음 / 2 검사 불가(sha·설정·git 오류) — 2를 무변경으로 읽지 않는다.
 set -u
@@ -17,11 +17,16 @@ has_config "$dir" || err "설정 없음: $(config_file "$dir" 2>/dev/null)"
 git -C "$dir" rev-parse --verify -q --end-of-options "$sha^{commit}" >/dev/null || err "커밋이 아니다: $sha"
 set --
 while IFS= read -r g; do if [ -n "$g" ]; then set -- "$@" ":(glob)$g"; fi; done <<LIST
-$(cfg "$dir" '.testGlobs[]?')
+$(frozen_specs "$dir")
 LIST
-[ $# -gt 0 ] || err "testGlobs가 비어 있다"
+[ $# -gt 0 ] || err "동결 대상(testGlobs·동결 목록)이 비어 있다"
 committed=$(git -C "$dir" diff --stat --end-of-options "$sha" HEAD -- "$@") || err "git diff 실패"
-dirty=$(git -C "$dir" status --porcelain -- "$@") || err "git status 실패"
+# fsmonitor를 끄고, ignore된 파일까지 본다(exclude로 가린 새 테스트)
+dirty=$(git -C "$dir" -c core.fsmonitor=false status --porcelain --untracked-files=all --ignored=matching -- "$@") || err "git status 실패"
+# skip-worktree(S)·assume-unchanged(소문자) 표시가 붙은 동결 파일은 변경을 숨긴다 — 변경으로 본다
+hidden=$(git -C "$dir" ls-files -v -- "$@" | grep -E '^([a-z]|S) ') || hidden=""
+[ -n "$hidden" ] && dirty="${dirty:+$dirty
+}[숨김 표시] $hidden"
 if [ -z "$committed" ] && [ -z "$dirty" ]; then
   echo "TEST PATHS UNCHANGED since $sha"; exit 0
 fi

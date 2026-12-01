@@ -8,6 +8,9 @@ cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null) || exit 0
 [ -n "$cwd" ] || cwd="$PWD"
 sd=$(state_dir "$cwd"); sj="$sd/session.json"
 [ -f "$sd/phase" ] && [ -f "$sj" ] || exit 0
+# 마스터 세션 id를 남긴다 — 이 세션이 다른 디렉토리로 옮겨 가도 마스터로 알아본다(guard·bash-guard)
+sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+if [ -n "$sid" ] && ! grep -qxF -- "$sid" "$sd/sessions" 2>/dev/null; then printf '%s\n' "$sid" >> "$sd/sessions"; fi
 issue=$(json_get "$sj" issue); phase=$(json_get "$sj" phase); branch=$(json_get "$sj" branch); base=$(json_get "$sj" base)
 red=$(json_get "$sj" redSha); seq=$(json_get "$sj" gateSeq); master=$(json_get "$sj" masterSession); review=$(json_get "$sj" reviewSession)
 last=$(cd "$cwd" 2>/dev/null && sh "$(dirname "$0")/gate.sh" last "$issue" 2>/dev/null)
