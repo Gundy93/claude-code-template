@@ -168,18 +168,18 @@ sh evals/run.sh --variant concise --effort low master/05-explain-verbosity
 
 ## CLI 플래그 — 확인한 것과 확인 필요
 
-Claude Code 2.1.333의 `claude --help`·`claude -p --help` 출력으로 확인하고 쓴 플래그: `-p`, `--model`, `--effort <low|medium|high|xhigh|max>`, `--agent <agent>`, `--output-format stream-json`(`--print` 전용), `--verbose`, `--permission-mode <acceptEdits|auto|bypassPermissions|manual|dontAsk|plan>`, `--permission-prompts none`(묻게 될 것은 자동 거부), `--no-session-persistence`(`--print` 전용), `--max-budget-usd`(`--print` 전용), `--setting-sources <user,project,local>`, `--allowed-tools`, `--disallowed-tools`, `--append-system-prompt`, `--bare`.
+Claude Code 2.1.333의 `claude --help`·`claude -p --help` 출력으로 확인하고 쓴 플래그: `-p`, `--model`, `--effort <low|medium|high|xhigh|max>`(현행 문서에는 `ultracode`도 있다 — 과제 비교에는 쓰지 않는다), `--agent <agent>`, `--output-format stream-json`(`--print` 전용), `--verbose`, `--permission-mode <acceptEdits|auto|bypassPermissions|manual|dontAsk|plan>`, `--permission-prompts none`(묻게 될 것은 자동 거부), `--no-session-persistence`(`--print` 전용), `--max-budget-usd`(`--print` 전용), `--setting-sources <user,project,local>`, `--allowed-tools`, `--disallowed-tools`, `--append-system-prompt`, `--bare`.
 
 확인 필요(도움말만으로는 알 수 없어 실제 첫 실행 때 확인한다):
 - `--output-format stream-json`에 `--verbose`가 필요한지(예전 버전에서 필요했다 — 그래서 함께 넘긴다).
 - stream-json의 이벤트 모양 — `type: "result"` 이벤트의 `result`·`usage`·`total_cost_usd`·`duration_ms`·`num_turns`·`modelUsage` 필드, `assistant` 이벤트의 `tool_use` 블록과 `parent_tool_use_id`. `evalkit.py extract`는 필드가 없어도 죽지 않고 `metrics.json`의 `note`에 남긴다.
-- 위임 도구의 이름이 `Agent`인지(예전 이름 `Task`) — 둘 다 센다. `--allowed-tools`에는 `Agent`만 넣었다.
+- 위임 도구의 이름 — 공식 문서는 `Agent`다. 채점은 옛 이름 `Task`도 함께 센다(이전 버전 로그 호환, 근거 문서 없음). `--allowed-tools`에는 `Agent`만 넣었다.
 - `--agent <name>`이 작업 공간 `.claude/agents/<name>.md`를 찾는지, 그리고 그 frontmatter `model`과 CLI `--model` 중 무엇이 이기는지. 지금 과제의 에이전트는 frontmatter `model`이 `opus`·`sonnet`이다 — `--model fable` 비교는 이 확인 뒤에 한다.
 - `--setting-sources project`가 사용자 전역 `CLAUDE.md`·자동 메모리까지 빼는지.
-- `--bare`에서 작업 공간 `.claude/agents/`가 읽히는지(도움말은 `--agents`·`--add-dir`로 명시하라고 한다).
+- `--bare`에서 작업 공간 `.claude/agents/`가 읽히는지 — 문서상으로는 bare 모드가 서브에이전트 자동 탐색을 건너뛴다(headless 문서). 실측은 아직이다. 도움말은 `--agents`·`--add-dir`로 명시하라고 한다.
 - `--allowed-tools`에 공백으로 이은 한 인자(`"Read Edit Write"`)가 의도대로 갈리는지(도움말은 「쉼표 또는 공백 구분」이라고 한다).
 - 프롬프트를 위치 인자로 넘긴다(`-p` 바로 뒤). stdin으로 넘기는 방식은 쓰지 않았다.
-- 도움말에 단독 항목으로 없는 `--append-system-prompt-file`·`--system-prompt-file`은 쓰지 않는다(`--bare` 설명에만 이름이 나온다).
+- `--append-system-prompt-file`·`--system-prompt-file`은 쓰지 않는다 — 2.1.333 도움말에는 단독 항목이 없었다(`--bare` 설명에만 이름이 나왔다). 현행 CLI 문서에는 단독 항목이 있다.
 
 ## 과제를 더할 때
 

@@ -7,7 +7,7 @@
   },
   "hooks": {
     "SessionStart": [
-      { "matcher": "startup|resume|clear|compact", "hooks": [ { "type": "command", "command": "sh \"$HOME/.claude/hooks/memory-hygiene/memory-budget.sh\"" } ] }
+      { "matcher": "startup|resume|clear|compact|fork", "hooks": [ { "type": "command", "command": "sh \"$HOME/.claude/hooks/memory-hygiene/memory-budget.sh\"" } ] }
     ],
     "PostToolUse": [
       { "matcher": "Read", "hooks": [ { "type": "command", "command": "sh \"$HOME/.claude/hooks/memory-hygiene/memory-read-log.sh\"" } ] }

@@ -12,7 +12,7 @@
 #   --out <dir>            결과 루트. 기본: 실제 실행은 evals/results/<YYYY-MM-DD>-<모델>-<effort>,
 #                          dry-run은 임시 디렉터리
 #   --budget <usd>         claude --max-budget-usd(기본 3)
-#   --bare                 claude --bare로 실행(사용자 설정·CLAUDE.md 자동 탐색 배제, API 키 인증 필요)
+#   --bare                 claude --bare로 실행(설정 파일은 읽되 훅·스킬·플러그인·MCP·서브에이전트·자동 메모리·CLAUDE.md 자동 탐색은 배제, API 키 인증 필요)
 #   --dry-run              claude를 부르지 않는다. 작업 공간 준비 · 명령 구성 · 채점 경로만 검사
 #   --simulate-reference   --dry-run + reference를 작업 공간에 덮고 reference/sample-output.md를 출력으로 써
 #                          채점기를 자가 검사한다(check.sh가 쓴다)

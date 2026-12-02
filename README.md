@@ -129,7 +129,10 @@ claude-code-template/
 ├── shared/                      # 두 프로필 공통 원본 (유지관리용)
 ├── user-global/
 │   ├── CLAUDE.md                # 사용자 전역 원칙 원본(~/.claude/CLAUDE.md로 복사)
-│   └── hooks/                   # 메모리 위생 훅(개인 settings에 등록 — README 참고)
+│   ├── README.md                # 개인 계층 설치 안내
+│   ├── hooks/                   # 메모리 위생 훅(개인 settings에 등록)
+│   ├── settings.hooks.json      # 훅 등록·상한 값(~/.claude/settings.json에 합친다)
+│   └── tests/                   # 메모리 위생 훅 테스트
 ├── evals/                       # 역할별 평가 과제 세트
 └── scripts/
     └── sync.sh                  # shared/ → profiles/ 동기화 (유지관리용)

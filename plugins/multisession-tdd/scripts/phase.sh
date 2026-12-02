@@ -226,7 +226,7 @@ case "$cmd" in
     case "$new" in
       DONE|HALT)
         json_get "$sj" issue > "$sd/sweep-pending"
-        echo "메모리 정리 대기: 이 이슈의 진행 메모리(issue-$(json_get "$sj" issue)-*)를 정리한다 — 교훈은 지우기 전에 장치·규칙 후보로 보이고, 끝나면 phase.sh swept \"<요약>\" (tdd 스킬 「DONE 뒤 메모리 정리」)" ;;
+        echo "메모리 정리 대기: 이 이슈의 진행 메모리(issue-$(json_get "$sj" issue)-*)를 정리한다 — 교훈은 지우기 전에 장치·규칙 후보로 보이고, 끝나면 phase.sh swept \"<요약>\" (tdd 스킬 7-M)" ;;
       *) rm -f "$sd/sweep-pending" ;;
     esac
     ;;

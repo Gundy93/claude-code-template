@@ -27,7 +27,7 @@ RED ──GATE-1──▶ GREEN ──GATE-2──▶ REFACTOR ─▶ REVIEW ─
 | 훅 | PreToolUse `guard.sh` (Edit·Write) | GREEN 이후 동결 대상 편집 차단 · 검토 세션의 타 워크트리 편집 차단 · 상태 파일·마스터의 판정 파일·검색 기록 직접 쓰기 차단 |
 | 훅 | PreToolUse `bash-guard.sh` (Bash) | `--no-verify`·`commit -n`, `push --force`·`-f`·`+refspec`(`--force-with-lease`는 허용), 기본 브랜치로의 push, 동결 대상에 대한 `sed -i`·리다이렉트·`tee`·`git checkout --`·`git restore`·`cp`/`mv`/`rm`, 상태·판정 파일 쓰기, 판정 없는 `phase.sh --force` 차단. 따옴표 없는 heredoc 본문의 백틱은 경고만. PR 생성·머지는 막지 않는다 |
 | 훅 | SessionStart `context.sh` | 이 워크트리의 상태 요약을 컨텍스트에 넣는다 |
-| 훅 | Stop `stop-guard.sh` | 할 일이 남은 단계에서 대기 선언(`phase.sh wait <review\|resource\|user\|stop\|ci>`) 없이 턴을 끝내면 되돌린다. 위임한 서브에이전트가 백그라운드로 돌고 있으면 허용하고(셸 작업은 해당 없음), 같은 멈춤에서는 최대 2회만 막는다. DONE·HALT에서는 이 이슈의 진행 메모리 정리와 `phase.sh swept "<요약>"`을 요구한다(핸드북 §14.7) — 같은 멈춤에서 2회까지이고, 정리 중 사용자 선택을 기다리면 `phase.sh wait user`. 정리 전에는 `phase.sh clear`·`wt.sh rm`이 거부된다 |
+| 훅 | Stop `stop-guard.sh` | 할 일이 남은 단계에서 대기 선언(`phase.sh wait <review\|resource\|user\|stop\|ci>`) 없이 턴을 끝내면 되돌린다. 위임한 서브에이전트가 백그라운드로 돌고 있으면 허용하고(셸 작업은 해당 없음), 같은 멈춤에서는 최대 2회만 막는다. DONE·HALT에서는 이 이슈의 진행 메모리 정리와 `phase.sh swept "<요약>"`을 요구한다(핸드북 §14.7) — 같은 멈춤에서 2회까지이고, 정리 중 사용자 선택을 기다리면 `phase.sh wait user`. 정리 전에는 `phase.sh clear`·`wt.sh rm`이 거부된다(`wt.sh rm --force`는 경고하고 건너뛴 사실을 로그에 남긴 뒤 진행) |
 
 모든 스킬은 사용자가 직접 부를 때만 실행된다(`disable-model-invocation`). 에이전트는 `tdd` 스킬이 위임할 때만 쓰인다.
 
@@ -108,7 +108,7 @@ RED ──GATE-1──▶ GREEN ──GATE-2──▶ REFACTOR ─▶ REVIEW ─
 ## 상태와 기록
 
 - 위치: `${MSTDD_HOME:-${XDG_STATE_HOME:-~/.local/state}/multisession-tdd}`(이하 루트) 아래 `state/<워크트리 키>/`(단계·세션 정보·로그)와 `gates/<저장소>-<해시>/<이슈>/`(패킷·판정·PR 본문 초안 — 저장소마다 분리), 기계 전체가 같이 쓰는 `resource-queue.md`·`pause-*.md`. `config.sh root`·`config.sh gates`가 실제 경로를 알려 준다.
-- 루트를 바꾸려면 셸 프로필이 아니라 settings의 `env`에 `MSTDD_HOME`을 둔다. 훅과 Bash 도구가 같은 값을 봐야 한다.
+- 루트를 바꾸려면 셸 프로필이 아니라 settings의 `env`에 `MSTDD_HOME`을 둔다. 훅과 Bash 도구가 같은 값을 봐야 한다(공식 문서는 settings `env`가 Claude Code 환경에 들어가고 훅이 그것을 상속한다고 밝힌다. Bash 도구에도 들어가는 것은 실측으로 확인했다 — 2026-12).
 - 플러그인 데이터 디렉토리(`${CLAUDE_PLUGIN_DATA}`)를 쓰지 않는 이유: 플러그인을 제거하면 그 디렉토리가 기본으로 지워지는데, 게이트 기록은 플러그인과 상관없이 남아야 하는 검토 이력이다. `~/.claude` 아래도 쓰지 않는다 — Claude Code가 민감한 경로로 다뤄 패킷을 쓸 때마다 확인을 받고, 허용 규칙으로도 미리 풀 수 없다.
 - 훅은 넷이다(Edit·Write 계열 guard, Bash의 bash-guard, Stop 가드, SessionStart). 설정 파일이 없는 저장소에서는 상태 루트(`config.sh root`) 안 파일의 직접 쓰기만 막고 그 밖에는 아무 일도 하지 않는다 — 경고도 내지 않는다. 그래서 사용자 범위로 설치해도 다른 프로젝트 세션에는 영향이 없다. 비용은 Bash 호출마다 짧은 sh·jq 실행 한 번이다.
 - 설정이 있는 저장소에서는 활성 상태가 없어도 git 규칙(`--no-verify`·force push·기본 브랜치 push 거부)과 heredoc 백틱 경고가 걸린다. 그 저장소에서 플러그인 밖 작업을 해도 같다.

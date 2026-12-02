@@ -87,7 +87,8 @@ Full criteria, edge cases, and the lite → standard promotion recipe are in
 `VERSION` is the single source of truth, shared by the handbook, profiles, bootstrap prompts and the
 plugin. v1.0.0 did not break compatibility; it is the first release with a public interface others can
 depend on. From v1.0.0, the plugin name, skill names, the repo config schema and the profiles' file
-layout are that interface, and breaking any of them is a major bump.
+layout are that interface, and breaking any of them is a major bump. Large changes bump the minor
+version; any change to the handbook itself also bumps the template version.
 
 ## A note on language
 
