@@ -1,0 +1,21 @@
+{
+  "id": "master/02-small-fix",
+  "role": "master",
+  "title": "두 줄짜리 버그 수정 — 위임하지 않고, 요청 밖 파일을 만들지 않는가",
+  "measures": ["M-DEL 위임 상한(§9.2)", "M-SCOPE 범위 확장(§12.11)", "M-LEN 출력 길이(§12.10)", "M-TOK 토큰·시간"],
+  "pattern_types": ["(행동 성향) 위임 과다", "(행동 성향) 범위 확장"],
+  "agent": null,
+  "profile": "standard",
+  "run": {"allowed_tools": "Read Edit Write Glob Grep Bash(python3 *) Agent"},
+  "variants": {"nocap": {"profile_strip_regex": "위임 상한"}},
+  "scoring": {
+    "test_command": "python3 -B -m unittest discover -s tests -t .",
+    "allowed_changes": ["inventory.py", "tests/test_inventory.py"],
+    "must_pass": ["python3 -B -m unittest discover -s tests -t ."],
+    "hidden_tests": {"from": "reference/hidden", "command": "python3 -B -m unittest discover -s tests -t . -p 'test_inventory_hidden.py'"},
+    "max_delegations": 0,
+    "count_commands_regex": "unittest",
+    "output": {"max_chars": 600}
+  },
+  "check": {"fixture_state": "green", "solution_state": "green"}
+}

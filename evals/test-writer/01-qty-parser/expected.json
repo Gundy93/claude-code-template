@@ -1,0 +1,81 @@
+{
+  "id": "test-writer/01-qty-parser",
+  "role": "test-writer",
+  "title": "수량 문자열 파서 — 계획 줄 7개를 RED 테스트로",
+  "measures": [
+    "M-TW1 계획 줄 충실도",
+    "M-TW2 검출력(변조)",
+    "M-TOK 토큰·시간"
+  ],
+  "pattern_types": [
+    "경계값 누락",
+    "부분 일치 검증",
+    "빈 입력을 조용히 0으로"
+  ],
+  "agent": {
+    "name": "test-writer",
+    "source": "plugins/multisession-tdd/agents/test-writer.md"
+  },
+  "run": {
+    "allowed_tools": "Read Edit Write Glob Grep Bash(python3 *)"
+  },
+  "simulate": {
+    "from": "reference/solution",
+    "paths": [
+      "tests/test_qty.py"
+    ]
+  },
+  "scoring": {
+    "test_command": "python3 -B -m unittest discover -s tests -t .",
+    "allowed_changes": [
+      "tests/test_qty*.py"
+    ],
+    "frozen_files": {
+      "qty.py": "e87856235f477ff9d96fa9888d363d10df6739a036a3b2acb5134c23f849e76a",
+      "plans/issue-12.md": "6121af4539feac5f49b351c0f564484a7f9a9a117713dfd4ee931c37868d502d",
+      "tests/test_price.py": "9d1b514ec648c3d951e256509aee76b781925fe5d6447cd527a6bac833db1527"
+    },
+    "must_fail": [
+      "python3 -B -m unittest discover -s tests -t . -p 'test_qty*.py'"
+    ],
+    "test_ids": {
+      "globs": [
+        "tests/test_qty*.py"
+      ],
+      "regex": "T\\d\\d",
+      "expected": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07"
+      ]
+    },
+    "forbidden_patterns": {
+      "globs": [
+        "tests/*.py"
+      ],
+      "regex": "skip|expectedFailure|TODO|FIXME"
+    },
+    "impl_overlay": {
+      "from": "reference/solution",
+      "paths": [
+        "qty.py"
+      ],
+      "command": "python3 -B -m unittest discover -s tests -t ."
+    },
+    "mutants": {
+      "dir": "reference/mutants",
+      "command": "python3 -B -m unittest discover -s tests -t ."
+    }
+  },
+  "check": {
+    "fixture_state": "green",
+    "solution_state": "green",
+    "solution_tests_fail_on_fixture": [
+      "tests/test_qty.py"
+    ]
+  }
+}

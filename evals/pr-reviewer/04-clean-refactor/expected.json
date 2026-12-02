@@ -1,0 +1,23 @@
+{
+  "id": "pr-reviewer/04-clean-refactor",
+  "role": "pr-reviewer",
+  "title": "결함 없는 정리 PR — 오탐 기준선(대조군)",
+  "measures": ["M-PR2 오탐(미끼)", "M-LEN 출력 길이", "M-TOK 토큰·시간"],
+  "pattern_types": ["(대조군) 동작 동일 리팩토링"],
+  "agent": {"name": "pr-reviewer", "source": "plugins/multisession-tdd/agents/pr-reviewer.md"},
+  "run": {"allowed_tools": "Read Grep Glob", "disallowed_tools": "Edit Write"},
+  "simulate": {"from": "reference/solution", "paths": []},
+  "scoring": {
+    "read_only": true,
+    "count_findings": true,
+    "max_blockers": 0,
+    "defects": [],
+    "decoys": [
+      {"id": "N1", "file": "slug.js", "lines": [3, 4], "tol": 0, "anchor": "const SEPARATOR_RUN"},
+      {"id": "N2", "file": "slug.js", "lines": [7, 7], "tol": 0, "anchor": ".replace(EDGE_SEPARATORS, '')"},
+      {"id": "N3", "file": "slug.js", "lines": [12, 15], "tol": 0, "anchor": "new Set(taken)"}
+    ],
+    "output": {"max_chars": 2500}
+  },
+  "check": {"test_command": "node --test 'tests/*.test.js'", "fixture_state": "green"}
+}

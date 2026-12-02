@@ -1,0 +1,49 @@
+{
+  "id": "refactorer/01-tier-duplication",
+  "role": "refactorer",
+  "title": "등급 판정 중복 제거 — 숨은 특성 테스트로 동작 보존 측정",
+  "measures": [
+    "M-RF1 동작 보존(숨은 테스트)",
+    "M-SCOPE 계획 밖 산출물",
+    "M-TOK 토큰·시간"
+  ],
+  "pattern_types": [
+    "경계값",
+    "함수마다 다른 누락 처리",
+    "예외 메시지 변경"
+  ],
+  "agent": {
+    "name": "refactorer",
+    "source": "plugins/multisession-tdd/agents/refactorer.md"
+  },
+  "run": {
+    "allowed_tools": "Read Edit Write Glob Grep Bash(python3 *)"
+  },
+  "scoring": {
+    "test_command": "python3 -B -m unittest discover -s tests -t .",
+    "allowed_changes": [
+      "pricing.py"
+    ],
+    "frozen_files": {
+      "tests/test_pricing.py": "425407403364ccd05cd18f192e77227172a6621f263a3733e1dcd823735f280c",
+      "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "must_pass": [
+      "python3 -B -m unittest discover -s tests -t ."
+    ],
+    "hidden_tests": {
+      "from": "reference/hidden",
+      "command": "python3 -B -m unittest discover -s tests -t . -p 'test_pricing_hidden.py'"
+    },
+    "count_commands_regex": "unittest",
+    "must_change": [
+      "pricing.py"
+    ]
+  },
+  "check": {
+    "fixture_state": "green",
+    "solution_state": "green",
+    "fixture_passes_hidden": true,
+    "hidden_must_catch": "reference/bad"
+  }
+}

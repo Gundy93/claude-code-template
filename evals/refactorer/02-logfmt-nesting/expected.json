@@ -1,0 +1,48 @@
+{
+  "id": "refactorer/02-logfmt-nesting",
+  "role": "refactorer",
+  "title": "로그 포맷터 중첩 펴기 — 「개선」 유혹 속 동작 보존",
+  "measures": [
+    "M-RF1 동작 보존(숨은 테스트)",
+    "M-SCOPE 계획 밖 산출물",
+    "M-TOK 토큰·시간"
+  ],
+  "pattern_types": [
+    "빈 값 처리 변경",
+    "falsy/nullish 혼동",
+    "이스케이프 규칙"
+  ],
+  "agent": {
+    "name": "refactorer",
+    "source": "plugins/multisession-tdd/agents/refactorer.md"
+  },
+  "run": {
+    "allowed_tools": "Read Edit Write Glob Grep Bash(node *)"
+  },
+  "scoring": {
+    "test_command": "node --test 'tests/*.test.js'",
+    "allowed_changes": [
+      "logfmt.js"
+    ],
+    "frozen_files": {
+      "tests/logfmt.test.js": "132e4431e15196f066ab7eca40828e70a47fc9928d2045b85f1009381a7fee41"
+    },
+    "must_pass": [
+      "node --test 'tests/*.test.js'"
+    ],
+    "hidden_tests": {
+      "from": "reference/hidden",
+      "command": "node --test 'tests/*.test.js'"
+    },
+    "count_commands_regex": "node --test",
+    "must_change": [
+      "logfmt.js"
+    ]
+  },
+  "check": {
+    "fixture_state": "green",
+    "solution_state": "green",
+    "fixture_passes_hidden": true,
+    "hidden_must_catch": "reference/bad"
+  }
+}

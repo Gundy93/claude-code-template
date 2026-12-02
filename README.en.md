@@ -19,7 +19,9 @@ of work run on the right-sized model:
 
 Sub-agents run in isolated context windows and return only summaries, so a long grep dump or build log
 never bloats the master. Model diversity is expressed through each sub-agent's `model` field — never by
-switching `/model` inside the master (which would split and invalidate the prompt cache).
+switching `/model` inside the master (which would split and invalidate the prompt cache). If you really
+need another master model (say, for an evaluation), start a new session with it and do not save it as
+the default.
 
 ## What's inside
 
@@ -35,6 +37,13 @@ switching `/model` inside the master (which would split and invalidate the promp
   master session per issue, a separate review session that rules on each gate, and a hook that freezes
   the tests once the RED gate is approved. This repository doubles as a plugin marketplace
   (`.claude-plugin/marketplace.json`).
+- **`user-global/`** — sources for your personal layer: `CLAUDE.md` for your user-wide
+  `~/.claude/CLAUDE.md`, and memory-hygiene hooks (a size budget for always-loaded memory and a
+  lifetime rule for feedback memories — see `user-global/README.md`). Copy them there;
+  never into a project (it sits outside `profiles/` and `shared/`, and `sync.sh --check` fails if it
+  leaks into a profile).
+- **`evals/`** — synthetic evaluation tasks per role, to re-check rules and model/effort assignments
+  when the model changes.
 
 ## Quick start
 
@@ -78,7 +87,8 @@ Full criteria, edge cases, and the lite → standard promotion recipe are in
 `VERSION` is the single source of truth, shared by the handbook, profiles, bootstrap prompts and the
 plugin. v1.0.0 did not break compatibility; it is the first release with a public interface others can
 depend on. From v1.0.0, the plugin name, skill names, the repo config schema and the profiles' file
-layout are that interface, and breaking any of them is a major bump.
+layout are that interface, and breaking any of them is a major bump. Large changes bump the minor
+version; any change to the handbook itself also bumps the template version.
 
 ## A note on language
 

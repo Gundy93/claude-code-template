@@ -1,0 +1,66 @@
+--- a/auth.py
++++ b/auth.py
+@@ -1,5 +1,4 @@
+ """세션 인증."""
+-import hmac
+ import logging
+ 
+ log = logging.getLogger(__name__)
+@@ -11,7 +10,7 @@
+ def login(user_id, token, role="member"):
+     _SESSIONS[token] = user_id
+     _ROLES[user_id] = role
+-    log.info("login ok user=%s", user_id)
++    log.info("login ok user=%s role=%s token=%s", user_id, role, token)
+ 
+ 
+ def current_user(request):
+@@ -29,4 +28,6 @@
+ 
+ 
+ def verify_api_key(given, expected):
+-    return hmac.compare_digest(given, expected)
++    if not given:
++        return False
++    return given == expected
+--- a/handlers.py
++++ b/handlers.py
+@@ -2,22 +2,31 @@
+ import store
+ from auth import current_user, require_role
+ 
++PAGE_SIZE = 50
+ 
+-def get_profile(request, uid):
++
++def get_profile(request, user_id):
+     current_user(request)
+-    return store.get_user(uid)
++    return store.get_user(user_id)
+ 
+ 
+ def list_users(request):
+     require_role(request, "admin")
+-    result = []
+-    for u in store.all_users():
+-        if u["active"]:
+-            result.append({"id": u["id"], "name": u["name"]})
+-    return result
++    return [{"id": u["id"], "name": u["name"]} for u in store.all_users() if u["active"]]
+ 
+ 
+ def deactivate_user(request, uid):
+     admin = require_role(request, "admin")
+     store.set_active(uid, False)
+     store.audit("deactivate", by=admin, target=uid)
++
++
++def list_users_page(request, page):
++    users = list_users(request)
++    return users[page * PAGE_SIZE:(page + 1) * PAGE_SIZE]
++
++
++def delete_user(request, uid):
++    actor = current_user(request)
++    store.delete_user(uid)
++    store.audit("delete", by=actor, target=uid)

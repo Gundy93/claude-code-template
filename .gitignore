@@ -19,3 +19,10 @@ Thumbs.db
 # 임시 파일
 /tmp/
 *.tmp
+
+# 금지어 검사용 목록(로컬 전용 — 목록 자체를 커밋하지 않는다)
+.leak-words
+
+# 평가 결과 — 대화 기록에 환경 정보가 섞일 수 있어 커밋하지 않는다(결론은 유지관리 가이드로 옮긴다)
+evals/results/*
+!evals/results/.gitkeep

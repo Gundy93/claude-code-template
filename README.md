@@ -4,13 +4,14 @@
 
 Claude Code 프로젝트의 시작점. 신규 프로젝트는 이 템플릿에서 프로필을 골라 복사해 시작한다.
 
-**현재 버전**: v1.0.0
+**현재 버전**: v1.1.0
 
-## 📌 최근 업데이트 (v1.0.0 — 2026년 9월, 멀티세션 TDD 플러그인·핸드북 제6부)
+## 📌 최근 업데이트 (v1.1.0 — 2026년 12월, 운영 실패 반복을 장치로)
 
-- **opt-in 플러그인 `multisession-tdd`**: 이슈마다 워크트리와 마스터 세션을 두고, 별도의 검토 세션이 게이트마다 판정한다. GATE-1 승인 뒤 테스트는 **훅이 동결**한다. 설치는 아래 "선택: 멀티세션 TDD 플러그인".
-- **핸드북 제6부 멀티세션**(15~20장, 선택): 왜·언제 세션을 나누는가.
-- **lite·standard 프로필과 제1~5부는 무변경**(1.0의 근거는 아래 "버전 정책").
+- **플러그인 `multisession-tdd` 1.1.0**: Bash 훅(`--no-verify`·force push·기본 브랜치 push·동결 대상 쓰기 차단), 전이마다 결과 검사(testdiff — 수단과 무관하게 동결 위반을 잡는다), 판정 값·패킷 자리표시의 기계 검증, 판정 근거가 있는 `--force`만 허용, 착수 전 중복 검색·원격 sha 대조·PR 발행 감지·부재 모드·PR 리뷰 세션.
+- **유지관리 트리거 T8 「운영 중 같은 실패가 두 번 반복됨」**과 실패 대장([`docs/field-failures.md`](docs/field-failures.md)), 역할별 평가 과제 세트([`evals/`](evals/README.md)).
+- **사용자 전역 CLAUDE.md 원본**([`user-global/CLAUDE.md`](user-global/CLAUDE.md) — `~/.claude/CLAUDE.md`로 복사, 프로젝트에는 넣지 않는다). 프로필의 「`/model` 교체 금지」를 「모델 전환은 예외·세션 단위·기본값 저장 금지」로 다듬었다.
+- **메모리 위생**(핸드북 §14.7): 이슈가 끝나면 진행 메모리를 정리하는 단계(플러그인 Stop 훅이 요구), 개인 계층 상시 로드 분량 상한과 feedback 메모리 수명 규칙을 재는 훅 둘([`user-global/README.md`](user-global/README.md)).
 
 → 전체 이력: [`CHANGELOG.md`](CHANGELOG.md) · 배경·근거: [`HANDBOOK.md`](HANDBOOK.md) 제6부
 
@@ -22,6 +23,8 @@ Claude Code 프로젝트의 시작점. 신규 프로젝트는 이 템플릿에�
 - **`profiles/standard/`** — 핸드북 풀셋업 (8개 에이전트 + 검증 강도 라우팅 스킬).
 - **`docs/`** — 프로필 선택 기준, 부트스트랩 프롬프트, [유지관리 가이드](docs/maintenance-guide.md) (신모델 출시 시 업데이트 절차).
 - **`shared/`** — 두 프로필 공통 자산 (유지관리용).
+- **`user-global/`** — 개인 계층 원본. 사용자 전역 원칙(`CLAUDE.md` → `~/.claude/CLAUDE.md`)과 메모리 위생 훅(상시 로드 분량 상한·feedback 수명 — [`user-global/README.md`](user-global/README.md)). 프로젝트 저장소에는 복사하지 않는다(`profiles/`·`shared/` 밖에 두었고, 프로필에 섞이면 `sync.sh --check`가 실패한다).
+- **`evals/`** — 역할별 평가 과제 세트(합성). 모델·effort를 바꿨을 때 규칙과 배정이 여전히 맞는지 잰다.
 - **`scripts/sync.sh`** — shared/ → profiles/ 동기화 스크립트 (유지관리용).
 - **`plugins/multisession-tdd/`** — 선택 설치하는 멀티세션 TDD 플러그인. 저장소 루트의 `.claude-plugin/marketplace.json`이 이 저장소를 플러그인 마켓플레이스로 만든다.
 
@@ -90,7 +93,7 @@ cd ~/development/new-project
 
 ## 버전 정책
 
-- VERSION 파일이 단일 진실의 원천 (현재 `v1.0.0`).
+- VERSION 파일이 단일 진실의 원천 (현재 `v1.1.0`).
 - 핸드북·프로필·부트스트랩 프롬프트·플러그인(`plugin.json`의 `version`)이 같은 버전을 공유.
 - 큰 변경 시에만 마이너 증가, 호환성 깨질 때만 메이저 증가.
 - v1.0.0은 호환성을 깬 버전이 아니라 **다른 사람이 의존할 공개 인터페이스가 처음 생긴 버전**이다(유의적 버전에서 0.x는 초기 개발 단계). v1.0.0부터 **플러그인 이름·스킬 이름·저장소 설정 파일 스키마·프로필의 파일 구조**를 공개 인터페이스로 보고, 이것을 깨는 변경은 메이저다.
@@ -108,12 +111,13 @@ claude-code-template/
 ├── README.en.md                 # 영문 README
 ├── CHANGELOG.md                 # 버전별 변경 이력
 ├── HANDBOOK.md                  # 핸드북 사본 (단일 진실의 원천)
-├── VERSION                      # v1.0.0
+├── VERSION                      # v1.1.0
 ├── .claude-plugin/
 │   └── marketplace.json         # 이 저장소를 플러그인 마켓플레이스로 등록
 ├── docs/
 │   ├── profile-selection.md     # 경량 vs 표준 결정 기준
 │   ├── maintenance-guide.md     # 새 모델·핸드북 업데이트 절차
+│   ├── field-failures.md        # 운영 실패 대장(T8)
 │   └── bootstrap-prompts/
 │       ├── lite.md              # 경량 셋업 프롬프트
 │       └── standard.md          # 표준 셋업 프롬프트
@@ -123,6 +127,13 @@ claude-code-template/
 ├── plugins/
 │   └── multisession-tdd/        # 선택 설치 플러그인 (스킬·에이전트·훅·스크립트·테스트)
 ├── shared/                      # 두 프로필 공통 원본 (유지관리용)
+├── user-global/
+│   ├── CLAUDE.md                # 사용자 전역 원칙 원본(~/.claude/CLAUDE.md로 복사)
+│   ├── README.md                # 개인 계층 설치 안내
+│   ├── hooks/                   # 메모리 위생 훅(개인 settings에 등록)
+│   ├── settings.hooks.json      # 훅 등록·상한 값(~/.claude/settings.json에 합친다)
+│   └── tests/                   # 메모리 위생 훅 테스트
+├── evals/                       # 역할별 평가 과제 세트
 └── scripts/
     └── sync.sh                  # shared/ → profiles/ 동기화 (유지관리용)
 ```
